@@ -1,18 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" fill="#f8f5ea" />
+  <style>
+    .letter {
+      fill: #7a251e;
+    }
+    @media (prefers-color-scheme: dark) {
+      .letter {
+        fill: #f8f5ea;
+      }
+    }
+  </style>
   <path
-    d="M-8 98 Q34 80, 66 96 T136 89"
+    d="M-10 99 Q34 80, 66 97 T138 89"
     fill="none"
     stroke="#a9d3e8"
-    stroke-width="22"
+    stroke-width="24"
   />
   <text
+    class="letter"
     x="64"
-    y="107"
+    y="112"
     text-anchor="middle"
     font-family="Georgia, 'Times New Roman', serif"
     font-weight="700"
-    font-size="134"
-    fill="#7a251e"
+    font-size="146"
   >d</text>
 </svg>
