@@ -1,34 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <clipPath id="frame-clip">
-      <rect x="6" y="6" width="116" height="116" />
-    </clipPath>
-  </defs>
-  <rect x="6" y="6" width="116" height="116" fill="#f8f5ea" />
-  <g clip-path="url(#frame-clip)">
-    <path
-      d="M0 99 Q34 85, 64 97 T128 92"
-      fill="none"
-      stroke="#a9d3e8"
-      stroke-width="14"
-    />
-  </g>
+  <rect width="128" height="128" fill="#f8f5ea" />
+  <path
+    d="M-8 98 Q34 80, 66 96 T136 89"
+    fill="none"
+    stroke="#a9d3e8"
+    stroke-width="22"
+  />
   <text
     x="64"
-    y="101"
+    y="107"
     text-anchor="middle"
     font-family="Georgia, 'Times New Roman', serif"
     font-weight="700"
-    font-size="112"
+    font-size="134"
     fill="#7a251e"
   >d</text>
-  <rect
-    x="6"
-    y="6"
-    width="116"
-    height="116"
-    fill="none"
-    stroke="#1d2b1f"
-    stroke-width="5"
-  />
 </svg>
