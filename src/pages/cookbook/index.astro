@@ -28,6 +28,7 @@ const categories = [...categorySet];
               {category}
             </button>
           ))}
+          <a href="/cookbook/coffee" class="categoryChip coffeeLink">Coffee Log →</a>
         </div>
       </div>
 
@@ -117,6 +118,19 @@ const categories = [...categorySet];
   cursor: pointer;
   font-size: 1em;
   font-family: inherit;
+}
+
+.coffeeLink {
+  background-color: var(--atomic-tangerine);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.coffeeLink:hover,
+.coffeeLink:focus-visible {
+  opacity: 0.9;
 }
 
 .categoryChip:hover {

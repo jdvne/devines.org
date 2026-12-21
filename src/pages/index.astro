@@ -1,13 +1,36 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const sections = [
+  { href: '/thoughts', label: 'thoughts', kind: 'peak' },
+  { href: '/cookbook', label: 'cookbook', kind: 'point' },
+  { href: '/travel', label: 'travel', kind: 'peak' },
+  { href: '/fun', label: 'fun', kind: 'point' },
+];
 ---
 
 <BaseLayout title="Joshua Devine" bodyClass="home-body">
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap"
+  />
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    type="image/avif"
+    imagesrcset="/images/dc-topo-800.avif 800w, /images/dc-topo-1600.avif 1600w, /images/dc-topo-2600.avif 2600w"
+    imagesizes="100vw"
+    fetchpriority="high"
+  />
+
   <main id="home-main">
-    <div class="container">
-      <h1>
-        <a class="name" href="./">joshua <span class="dev">dev</span>ine</a>
-      </h1>
+    <section class="sheet">
+      <div class="cap" id="contour-interval">Contour interval 10 m</div>
+      <h1><a class="name" href="./">joshua <span class="dev">dev</span>ine</a></h1>
       <div class="resume">
         <div class="resume-section">
           <span class="resume-label">now</span>
@@ -24,207 +47,455 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </ul>
         </div>
       </div>
-      <nav class="nav">
-        <a href="/thoughts" class="navLink">thoughts</a><span class="navSep">/</span>
-        <a href="/cookbook" class="navLink">cookbook</a><span class="navSep">/</span>
-        <a href="/coffee" class="navLink">coffee</a><span class="navSep">/</span>
-        <a href="/slots" class="navLink">slots</a><span class="navSep">/</span>
-        <a href="/wedding" class="navLink">wedding</a><span class="navSep">/</span>
-        <a href="/travel" class="navLink">travel</a><span class="navSep">/</span>
-        <a href="/potd" class="navLink">potd</a>
-      </nav>
       <div class="social">
-        <a href="https://github.com/jdvne" class="socialLink" target="_blank" rel="noopener">github</a><span class="navSep">/</span>
-        <a href="https://www.linkedin.com/in/jdvne/" class="socialLink" target="_blank" rel="noopener">linkedin</a>
+        <a href="https://github.com/jdvne" class="socialLink" target="_blank" rel="noopener"
+          >github</a
+        ><span class="navSep">/</span>
+        <a
+          href="https://www.linkedin.com/in/jdvne/"
+          class="socialLink"
+          target="_blank"
+          rel="noopener">linkedin</a
+        >
       </div>
+    </section>
+
+    <nav class="legend" aria-label="Sections">
+      <div class="legend-head">KEY</div>
+      <ul class="legend-list">
+        {
+          sections.map((s) => (
+            <li>
+              <a href={s.href} class={`legend-link ${s.kind}`}>
+                <span class="marker" aria-hidden="true" />
+                <span class="legend-label">{s.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div id="map-viewport" class="map-viewport" aria-hidden="true">
+      <picture id="topo-poster" class="topo-poster">
+        <source
+          type="image/avif"
+          srcset="/images/dc-topo-800.avif 800w, /images/dc-topo-1600.avif 1600w, /images/dc-topo-2600.avif 2600w"
+          sizes="(max-width: 760px) 100vw, 100vw"
+        />
+        <source
+          type="image/webp"
+          srcset="/images/dc-topo-800.webp 800w, /images/dc-topo-1600.webp 1600w, /images/dc-topo-2600.webp 2600w"
+          sizes="(max-width: 760px) 100vw, 100vw"
+        />
+        <img
+          src="/images/dc-topo-1600.webp"
+          width="1600"
+          height="900"
+          alt=""
+          decoding="async"
+          fetchpriority="high"
+        />
+      </picture>
+      <div id="topo-map" class="topo-map"></div>
     </div>
   </main>
 </BaseLayout>
 
+<script>
+  const shouldSkipLiveMap = () => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData) return true;
+    if (conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') return true;
+    if (window.matchMedia('(prefers-reduced-data: reduce)').matches) return true;
+    return false;
+  };
+
+  if (!shouldSkipLiveMap()) {
+    let started = false;
+    const loadMap = async () => {
+      if (started) return;
+      started = true;
+      const container = document.getElementById('topo-map');
+      const poster = document.getElementById('topo-poster');
+      const intervalEl = document.getElementById('contour-interval');
+      if (!container) return;
+
+      try {
+        const { initHomeMap } = await import('../scripts/home-map.js');
+        await initHomeMap(container, {
+          onIntervalChange: (meters) => {
+            if (intervalEl) intervalEl.textContent = `Contour interval ${meters} m`;
+          },
+          onReady: () => {
+            container.classList.add('is-ready');
+            if (!poster) return;
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduced) {
+              poster.classList.add('is-hidden');
+            } else {
+              window.setTimeout(() => poster.classList.add('is-hidden'), 450);
+            }
+          },
+        });
+      } catch {
+        // Keep static poster if WebGL or dynamic import fails.
+      }
+    };
+
+    const scheduleIdleLoad = () => {
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(() => void loadMap(), { timeout: 2500 });
+      } else {
+        window.setTimeout(() => void loadMap(), 1500);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleIdleLoad();
+    } else {
+      window.addEventListener('load', scheduleIdleLoad, { once: true });
+    }
+
+    window.addEventListener('pointerdown', () => void loadMap(), { once: true, passive: true });
+    window.addEventListener('touchstart', () => void loadMap(), { once: true, passive: true });
+  }
+</script>
+
 <style>
-:global(.home-body) {
-  background: var(--dark-bg);
-  margin: 0;
-  padding: 0;
-}
+  :global(.home-body) {
+    margin: 0;
+    background: #f8f5ea;
+  }
 
-#home-main {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  min-height: 100vh;
-  background: var(--dark-bg);
-  font-family: 'Courier New', Courier, monospace;
-  color: var(--dark-text);
-  overflow-x: hidden;
-}
+  #home-main {
+    --ink: #1d2b1f;
+    --accent: #7a251e;
+    --point: #12508a;
+    --paper: rgba(250, 246, 232, 0.94);
+    position: relative;
+    min-height: 100vh;
+    background: #f8f5ea;
+    color: var(--ink);
+    font-family: 'Newsreader', Georgia, serif;
+    overflow: hidden;
+  }
 
-.container {
-  padding: 2rem;
-  max-width: 800px;
-  margin: 0 auto;
-}
+  /* map viewport (poster + live map) */
+  .map-viewport {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: #f8f5ea;
+  }
 
-.container h1 {
-  margin: 0 0 2rem;
-}
+  .topo-poster {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 
-.name {
-  text-decoration: none;
-  color: var(--dark-text);
-  font-size: clamp(1.5rem, 5vw, 2.5rem);
-}
+  .topo-poster img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
 
-.dev {
-  color: var(--dark-accent);
-  text-decoration: underline wavy var(--dark-accent) 1px;
-  text-underline-offset: 3px;
-  position: relative;
-  cursor: pointer;
-}
+  .topo-poster.is-hidden {
+    display: none;
+  }
 
-.dev::after {
-  content: '^ i write code';
-  position: absolute;
-  left: 0.3rem;
-  top: 100%;
-  font-size: 0.75rem;
-  font-style: normal;
-  color: var(--dark-accent);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
-  max-width: calc(100vw - 3rem);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+  .topo-map {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
 
-.dev:hover::after {
-  opacity: 1;
-}
+  .topo-map.is-ready {
+    opacity: 1;
+  }
 
-.nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 2.5rem;
-}
+  @media (prefers-reduced-motion: reduce) {
+    .topo-map {
+      transition: none;
+    }
+  }
 
-.navLink {
-  color: var(--dark-text-muted);
-  text-decoration: none;
-  font-size: 1.1rem;
-  font-weight: 500;
-  transition: color 0.2s;
-}
+  /* match maplibre controls to the map sheet aesthetic */
+  .map-viewport :global(.maplibregl-ctrl-group) {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    box-shadow: none;
+  }
 
-.navLink:hover {
-  color: var(--dark-text);
-}
+  .map-viewport :global(.maplibregl-ctrl-group button + button) {
+    border-top: 1px solid var(--ink);
+  }
 
-.navSep {
-  color: var(--dark-text-muted);
-  font-size: 1rem;
-  user-select: none;
-}
+  .map-viewport :global(.maplibregl-ctrl-top-right) {
+    top: clamp(1rem, 4vw, 3rem);
+    right: clamp(1rem, 4vw, 3rem);
+  }
 
-.social {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.6rem;
-}
+  .map-viewport :global(.maplibregl-ctrl-attrib) {
+    background: rgba(250, 246, 232, 0.85);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+  }
 
-.socialLink {
-  color: var(--dark-text-muted);
-  text-decoration: none;
-  font-size: 1.1rem;
-  font-weight: 500;
-  transition: color 0.2s;
-}
+  /* title block */
+  .sheet {
+    position: absolute;
+    left: clamp(1rem, 4vw, 3rem);
+    top: clamp(1rem, 4vw, 3rem);
+    z-index: 2;
+    max-width: 26rem;
+    padding: 1.4rem 1.8rem 1.5rem;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+  }
 
-.socialLink:visited {
-  color: var(--dark-text-muted);
-}
+  .cap {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
 
-.socialLink:hover {
-  color: var(--dark-text);
-}
+  .sheet h1 {
+    margin: 0.3rem 0 1rem;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 0.9rem;
+  }
 
-.socialLink::after {
-  content: ' ↗';
-  font-size: 0.8rem;
-}
-
-.resume {
-  margin-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  font-size: 1.1rem;
-  font-weight: 500;
-}
-
-.resume-section {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
-.resume-label {
-  color: var(--dark-accent);
-  min-width: 3.5rem;
-  flex-shrink: 0;
-}
-
-.resume ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--dark-text-muted);
-}
-
-.resume li::before {
-  content: '— ';
-}
-
-
-@media (max-width: 480px) {
   .name {
-    font-size: clamp(2rem, 10vw, 3rem);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: clamp(2rem, 5vw, 2.8rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .dev {
+    color: var(--accent);
+    text-decoration: underline wavy var(--accent) 1px;
+    text-underline-offset: 3px;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .dev::after {
+    content: '^ i write code';
+    position: absolute;
+    left: 0.3rem;
+    top: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+
+  .dev:hover::after {
+    opacity: 1;
   }
 
   .resume {
-    font-size: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    font-size: 1.1rem;
   }
 
   .resume-section {
-    flex-direction: column;
-    gap: 0.25rem;
+    display: flex;
+    gap: 1rem;
   }
 
-  .resume li {
-    padding-left: 1.5em;
-    text-indent: -1.5em;
+  .resume-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    min-width: 3rem;
+    padding-top: 0.3rem;
   }
 
-  .navLink, .socialLink {
-    font-size: 1.15rem;
-    line-height: normal;
+  .resume ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .nav, .social {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
+  .social {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .socialLink {
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  .socialLink:hover {
+    color: var(--accent);
+  }
+
+  .socialLink::after {
+    content: ' ↗';
+    font-size: 0.75rem;
   }
 
   .navSep {
-    display: none;
+    opacity: 0.5;
   }
-}
-</style>
 
+  /* map key / legend */
+  .legend {
+    position: absolute;
+    right: clamp(1rem, 4vw, 3rem);
+    bottom: clamp(1rem, 4vw, 3rem);
+    z-index: 2;
+    min-width: 11.5rem;
+    padding: 0.9rem 1.2rem 0.85rem;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+  }
+
+  .legend-head {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink);
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .legend-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .legend-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.25rem 0.3rem;
+    margin: 0 -0.3rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-style: italic;
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+    border-radius: 2px;
+  }
+
+  .legend-link:hover,
+  .legend-link:focus-visible {
+    color: var(--accent);
+    background: rgba(122, 37, 30, 0.06);
+  }
+
+  .legend-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .marker {
+    flex: none;
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    position: relative;
+  }
+
+  .peak .marker::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-bottom: 12px solid var(--accent);
+  }
+
+  .point .marker::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--point);
+  }
+
+  /* small screens: stacked title card, legend, then map below */
+  @media (max-width: 760px) {
+    #home-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1rem;
+      box-sizing: border-box;
+      overflow: visible;
+    }
+
+    .sheet {
+      position: static;
+      max-width: none;
+    }
+
+    .legend {
+      position: static;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .legend-link {
+      font-size: 1.2rem;
+      padding: 0.35rem 0.3rem;
+    }
+
+    .map-viewport {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 55vh;
+      min-height: 320px;
+      border: 2px solid var(--ink);
+      box-sizing: border-box;
+    }
+
+    .map-viewport :global(.maplibregl-ctrl-top-right) {
+      top: 0.6rem;
+      right: 0.6rem;
+    }
+  }
+</style>

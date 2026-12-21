@@ -1,6 +1,6 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import coffeeData from '../data/coffee.yml';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import coffeeData from '../../data/coffee.yml';
 
 const ROAST_CLASSES: Record<string, string> = {
   Light: 'lightRoast',
@@ -20,6 +20,7 @@ const PURPOSE_EMOJIS: Record<string, string> = {
 <BaseLayout title="Coffee - devines.org" bodyClass="coffee-body">
   <div class="coffeePage">
     <div class="coffeeContainer">
+      <a href="/cookbook" class="backLink">← Back to Cookbook</a>
       <h1 class="coffeeTitle">Coffee</h1>
       <div class="coffeeHorizontalBar"></div>
       {coffeeData.length > 0 ? (
@@ -82,6 +83,19 @@ const PURPOSE_EMOJIS: Record<string, string> = {
   border-radius: 8px;
   max-width: 800px;
   margin: 0 auto;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--umber);
+  text-decoration: none;
+  font-size: 1em;
+}
+
+.backLink:hover,
+.backLink:focus-visible {
+  text-decoration: underline;
 }
 
 .coffeeTitle {

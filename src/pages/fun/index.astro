@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+
+const items = [
+  { href: '/fun/slots', title: 'slots', description: 'pull the lever until you hit it big.' },
+  { href: '/fun/potd', title: 'potd', description: 'wikipedia picture of the day.' },
+];
+---
+
+<BaseLayout title="fun - devines.org" bodyClass="fun-body">
+  <div id="fun-main">
+    <div class="funContainer">
+      <Breadcrumb items={[{ path: '/fun', label: 'fun' }]} />
+      <div class="itemsList">
+        {
+          items.map((item) => (
+            <article class="itemSummary">
+              <h2>
+                <a href={item.href}>{item.title}</a>
+              </h2>
+              <p class="itemDesc">{item.description}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  :global(.fun-body) {
+    background: var(--dark-bg);
+    margin: 0;
+    padding: 0;
+  }
+
+  #fun-main {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    min-height: 100vh;
+    background: var(--dark-bg);
+    font-family: 'Courier New', Courier, monospace;
+    color: var(--dark-text);
+    overflow-x: hidden;
+  }
+
+  .funContainer {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .itemsList {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .itemSummary h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.35rem;
+  }
+
+  .itemSummary a {
+    color: var(--dark-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .itemSummary a:hover,
+  .itemSummary a:focus-visible {
+    color: var(--dark-accent);
+  }
+
+  .itemDesc {
+    margin: 0;
+    color: var(--dark-text-muted);
+    font-size: 0.95rem;
+  }
+</style>
