@@ -11,26 +11,35 @@ const trails = (trailsMeta ?? []).map(({ file, name, type, date, caption, color 
 ---
 
 <BaseLayout title="travel - devines.org" bodyClass="travel-body">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4/dist/maplibre-gl.min.css" />
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap"
+  />
+  <link slot="head" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4/dist/maplibre-gl.min.css" />
 
-  <div id="travel-main">
+  <main id="travel-main">
     <div id="map"></div>
 
-    <nav class="overlay-nav">
+    <nav class="overlay-nav" aria-label="Breadcrumb">
       <a href="/">devines.org</a>
-      <span class="sep">/</span>
-      <span>travel</span>
+      <span class="sep" aria-hidden="true">/</span>
+      <span class="current" aria-current="page">travel</span>
     </nav>
 
-    <div id="info-panel" class="info-panel hidden">
-      <button id="info-close" aria-label="close">✕</button>
+    <aside id="info-panel" class="info-panel hidden" aria-live="polite">
+      <button id="info-close" type="button" aria-label="Close location details">&#x2715;</button>
       <div id="info-name" class="info-name"></div>
       <div id="info-date" class="info-date"></div>
       <div id="info-caption" class="info-caption"></div>
-    </div>
+    </aside>
 
-    <div id="legend" class="legend hidden"></div>
-  </div>
+    <aside id="legend" class="legend hidden" aria-label="Map key">
+      <div class="legend-head">KEY</div>
+    </aside>
+  </main>
 </BaseLayout>
 
 <script is:inline define:vars={{ locations, trails }}>
@@ -42,7 +51,7 @@ const trails = (trailsMeta ?? []).map(({ file, name, type, date, caption, color 
 
 <style>
 :global(.travel-body) {
-  background: #7A251E;
+  background: var(--topo-paper);
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -51,102 +60,103 @@ const trails = (trailsMeta ?? []).map(({ file, name, type, date, caption, color 
 #travel-main {
   position: fixed;
   inset: 0;
+  font-family: var(--topo-font-serif);
+  color: var(--topo-ink);
 }
 
 #map {
   width: 100%;
   height: 100%;
+  background: var(--topo-paper);
 }
 
-/* MapLibre controls */
-:global(.maplibregl-ctrl-zoom-in),
-:global(.maplibregl-ctrl-zoom-out) {
-  background-color: rgba(26, 8, 0, 0.85) !important;
-  border-color: #3D1916 !important;
-}
-
-:global(.maplibregl-ctrl-zoom-in span),
-:global(.maplibregl-ctrl-zoom-out span) {
-  filter: invert(0.85) sepia(0.3);
-}
-
+/* Match homepage MapLibre controls */
 :global(.maplibregl-ctrl-group) {
-  background: transparent !important;
-  border: 1px solid #3D1916 !important;
+  background: var(--topo-surface) !important;
+  border: 2px solid var(--topo-ink) !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
 }
 
+:global(.maplibregl-ctrl-group button + button) {
+  border-top: 1px solid var(--topo-ink) !important;
+}
+
+:global(.maplibregl-ctrl-bottom-right) {
+  right: clamp(0.75rem, 2.5vw, 1.5rem);
+  bottom: clamp(0.75rem, 2.5vw, 1.5rem);
+}
+
 :global(.maplibregl-ctrl-attrib) {
-  background: rgba(26, 8, 0, 0.6) !important;
-  color: rgba(215, 201, 167, 0.5) !important;
+  background: rgba(250, 246, 232, 0.88) !important;
+  color: var(--topo-ink) !important;
+  font-family: var(--topo-font-mono) !important;
   font-size: 0.65rem !important;
 }
 
 :global(.maplibregl-ctrl-attrib a) {
-  color: rgba(215, 201, 167, 0.5) !important;
+  color: var(--topo-ink) !important;
 }
 
 .overlay-nav {
   position: absolute;
-  top: 1rem;
-  left: 1rem;
+  top: clamp(0.75rem, 2.5vw, 1.5rem);
+  left: clamp(0.75rem, 2.5vw, 1.5rem);
   display: flex;
   align-items: center;
-  gap: 0.5em;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 0.85rem;
-  color: #D7C9A7;
-  background: rgba(26, 8, 0, 0.75);
-  padding: 0.4em 0.75em;
-  border-radius: 4px;
-  backdrop-filter: blur(4px);
+  gap: 0.45em;
+  font-family: var(--topo-font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--topo-ink);
+  background: var(--topo-surface);
+  border: 2px solid var(--topo-ink);
+  padding: 0.5em 0.85em;
   z-index: 10;
 }
 
 .overlay-nav a,
 .overlay-nav a:visited,
 .overlay-nav a:link {
-  color: #D7C9A7;
+  color: var(--topo-ink);
   text-decoration: none;
-  opacity: 0.6;
-  transition: opacity 0.2s;
+  opacity: 0.65;
+  transition: opacity 0.15s ease, color 0.15s ease;
 }
 
-.overlay-nav a:hover {
+.overlay-nav a:hover,
+.overlay-nav a:focus-visible {
   opacity: 1;
+  color: var(--topo-accent);
+}
+
+.overlay-nav a:focus-visible {
+  outline: 2px solid var(--topo-accent);
+  outline-offset: 2px;
+}
+
+.overlay-nav .current {
+  font-weight: 600;
 }
 
 .overlay-nav .sep {
-  opacity: 0.3;
-}
-
-:global(.travel-marker) {
-  cursor: pointer;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-  transition: transform 0.15s, filter 0.15s;
-}
-
-:global(.travel-marker:hover) {
-  transform: scale(1.25) translateY(-2px);
-  filter: drop-shadow(0 4px 6px rgba(223, 189, 34, 0.5));
+  opacity: 0.35;
 }
 
 .info-panel {
   position: absolute;
-  bottom: 2rem;
-  left: 1rem;
-  background: rgba(26, 8, 0, 0.85);
-  border: 1px solid #3D1916;
-  border-left: 2px solid #DFBD22;
-  color: #D7C9A7;
-  font-family: 'Courier New', Courier, monospace;
-  padding: 0.75rem 2.5rem 0.75rem 1rem;
-  border-radius: 4px;
-  backdrop-filter: blur(4px);
-  min-width: 200px;
-  max-width: 280px;
+  bottom: clamp(2.25rem, 4vw, 3rem);
+  left: clamp(0.75rem, 2.5vw, 1.5rem);
+  background: var(--topo-surface);
+  border: 2px solid var(--topo-ink);
+  border-left: 4px solid var(--topo-accent);
+  color: var(--topo-ink);
+  padding: 0.85rem 2.75rem 0.9rem 1rem;
+  min-width: 210px;
+  max-width: 300px;
   z-index: 10;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s ease;
 }
 
 .info-panel.hidden {
@@ -155,95 +165,145 @@ const trails = (trailsMeta ?? []).map(({ file, name, type, date, caption, color 
 }
 
 .info-name {
-  font-size: 0.9rem;
-  color: #D7C9A7;
+  font-family: var(--topo-font-serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--topo-ink);
+  line-height: 1.25;
 }
 
 .info-date {
-  font-size: 0.72rem;
-  color: rgba(215, 201, 167, 0.5);
-  margin-top: 0.2rem;
+  font-family: var(--topo-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--topo-ink-faint);
+  margin-top: 0.3rem;
 }
 
 .info-caption {
-  font-size: 0.78rem;
-  color: rgba(215, 201, 167, 0.6);
-  margin-top: 0.25rem;
+  font-family: var(--topo-font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--topo-ink-muted);
+  margin-top: 0.35rem;
+  line-height: 1.4;
 }
 
 #info-close {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
-  color: rgba(215, 201, 167, 0.4);
+  color: var(--topo-ink-faint);
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   padding: 0;
   line-height: 1;
-  transition: color 0.2s;
+  transition: color 0.15s ease;
 }
 
-#info-close:hover {
-  color: #D7C9A7;
+#info-close:hover,
+#info-close:focus-visible {
+  color: var(--topo-accent);
+}
+
+#info-close:focus-visible {
+  outline: 2px solid var(--topo-accent);
+  outline-offset: -2px;
 }
 
 .legend {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: rgba(26, 8, 0, 0.75);
-  border: 1px solid #3D1916;
-  color: #D7C9A7;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 0.78rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 4px;
-  backdrop-filter: blur(4px);
+  top: clamp(0.75rem, 2.5vw, 1.5rem);
+  right: clamp(0.75rem, 2.5vw, 1.5rem);
+  background: var(--topo-surface);
+  border: 2px solid var(--topo-ink);
+  color: var(--topo-ink);
+  font-family: var(--topo-font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  padding: 0.7rem 0.95rem;
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.35rem;
+  min-width: 10.5rem;
 }
 
 .legend.hidden {
   display: none;
 }
 
-.legend table {
-  border-collapse: collapse;
+.legend-head {
+  font-family: var(--topo-font-mono);
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--topo-ink);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.15rem;
+  border-bottom: 1px solid var(--topo-ink);
 }
 
-.legend td {
-  padding: 0.2rem 0;
-  vertical-align: middle;
+.legend :global(.legend-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
-.legend td:first-child {
-  padding-right: 0.4rem;
-  text-align: center;
-}
-
-.legend td:nth-child(2) {
-  padding-right: 0.65rem;
-  text-align: center;
-}
-
-.legend input[type="checkbox"] {
+.legend :global(.legend-row) {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   cursor: pointer;
-  width: 0.75rem;
-  height: 0.75rem;
+  padding: 0.15rem 0.2rem;
+  margin: 0 -0.2rem;
+  user-select: none;
+}
+
+.legend :global(.legend-row:hover) {
+  background: var(--topo-accent-soft);
+  color: var(--topo-accent);
+}
+
+.legend :global(.legend-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  flex: none;
+}
+
+.legend :global(input[type="checkbox"]) {
+  cursor: pointer;
+  width: 0.85rem;
+  height: 0.85rem;
   margin: 0;
+  flex: none;
 }
 
 @media (max-width: 480px) {
+  .legend {
+    min-width: 0;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
   .info-panel {
     min-width: 0;
-    max-width: calc(100% - 2rem);
-    left: 1rem;
-    right: 1rem;
-    bottom: 1rem;
+    max-width: calc(100% - 1.5rem);
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 2.5rem;
     box-sizing: border-box;
   }
 }

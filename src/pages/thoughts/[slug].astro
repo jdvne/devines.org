@@ -25,102 +25,176 @@ const formatDate = (date?: Date) => {
 ---
 
 <BaseLayout title={title} description={description} image={image} bodyClass="thought-body">
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap"
+  />
   <main id="thought-main">
-    <div class="container">
-      <div class="title">
-        <Breadcrumb items={[
-          { path: '/thoughts', label: 'thoughts' },
-          { path: `/thoughts/${post.slug}`, label: post.slug }
-        ]} />
-      </div>
-      <div class="metadata">
-        <h1>{title}</h1>
+    <article class="sheet">
+      <Breadcrumb items={[
+        { path: '/thoughts', label: 'thoughts' },
+        { path: `/thoughts/${post.slug}`, label: post.slug }
+      ]} />
+      <header class="metadata">
         {post.data.date && (
-          <time class="date">{formatDate(post.data.date)}</time>
+          <time class="date" datetime={new Date(post.data.date).toISOString().slice(0, 10)}>
+            {formatDate(post.data.date)}
+          </time>
         )}
+        <h1>{title}</h1>
         {description && (
           <p class="description">{description}</p>
         )}
-      </div>
+      </header>
       <div class="blog-post">
         <Content />
       </div>
-    </div>
+      <footer class="post-footer">
+        <a href="/thoughts" class="back-link">&larr; All thoughts</a>
+      </footer>
+    </article>
   </main>
 </BaseLayout>
 
 <style>
 :global(.thought-body) {
-  background: var(--dark-bg);
+  background-color: var(--topo-paper);
+  background-image:
+    linear-gradient(rgba(150, 100, 55, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(150, 100, 55, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
   margin: 0;
   padding: 0;
 }
 
 #thought-main {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
   min-height: 100vh;
-  background: var(--dark-bg);
-  font-family: 'Courier New', Courier, monospace;
-  color: var(--dark-text);
-  overflow-x: hidden;
+  padding: clamp(1rem, 4vw, 3rem);
+  box-sizing: border-box;
+  font-family: var(--topo-font-serif);
+  color: var(--topo-ink);
 }
 
-
-.container {
-  max-width: 800px;
+.sheet {
+  max-width: 760px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  background: var(--topo-surface-solid);
+  border: 2px solid var(--topo-ink);
 }
 
 .metadata {
-  padding: 1.5rem 0 1.5rem;
-  border-bottom: 1px solid var(--dark-bg-deep);
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--topo-ink);
   margin-bottom: 2rem;
-}
-
-.metadata h1 {
-  margin: 0 0 0.4rem;
-  color: var(--dark-text);
-  font-size: clamp(1.2rem, 5vw, 1.6em);
 }
 
 .date {
   display: block;
-  color: var(--dark-text-faint);
-  margin-bottom: 0.5rem;
-  font-size: 0.8em;
+  font-family: var(--topo-font-mono);
+  color: var(--topo-accent);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.45rem;
+}
+
+.metadata h1 {
+  margin: 0 0 0.5rem;
+  color: var(--topo-ink);
+  font-size: clamp(1.65rem, 5vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
 }
 
 .description {
-  color: var(--dark-text-muted);
+  color: var(--topo-ink-muted);
   font-style: italic;
   margin: 0;
-  font-size: 0.95em;
+  font-size: 1.1rem;
+  line-height: 1.5;
 }
 
 .blog-post {
-  padding: 2rem 0;
+  font-size: 1.12rem;
+  line-height: 1.72;
 }
 
-.blog-post :global(h1) { margin-bottom: 1rem; color: var(--dark-text); }
-.blog-post :global(h2) { margin: 2rem 0 1rem; color: var(--dark-accent); }
-.blog-post :global(h3) { margin: 1.5rem 0 0.75rem; color: var(--dark-text); }
-.blog-post :global(p) { margin-bottom: 1.5rem; line-height: 1.7; color: var(--dark-text); }
+.blog-post :global(h1) { margin: 2rem 0 0.75rem; color: var(--topo-ink); font-size: 1.65rem; }
+.blog-post :global(h2) { margin: 2rem 0 0.75rem; color: var(--topo-ink); font-size: 1.38rem; border-bottom: 1px solid var(--topo-rule); padding-bottom: 0.25rem; }
+.blog-post :global(h3) { margin: 1.5rem 0 0.6rem; color: var(--topo-ink); font-size: 1.18rem; }
+.blog-post :global(p) { margin: 0 0 1.25rem; color: var(--topo-ink); }
 .blog-post :global(ul),
-.blog-post :global(ol) { margin: 1rem 0; padding-left: 2rem; color: var(--dark-text); }
-.blog-post :global(li) { margin-bottom: 0.5rem; line-height: 1.6; }
-.blog-post :global(pre) { background: var(--dark-bg-mid); padding: 1rem; border-radius: 4px; overflow-x: auto; margin: 1.5rem 0; border: 1px solid var(--dark-bg-deep); max-width: 100%; box-sizing: border-box; }
-.blog-post :global(code) { font-family: 'Courier New', Courier, monospace; font-size: 0.9em; color: var(--dark-text-muted); }
-.blog-post :global(img) { max-width: 100%; height: auto; margin: 1.5rem 0; }
-.blog-post :global(a) { color: var(--dark-accent); text-decoration: none; }
-.blog-post :global(a:hover) { text-decoration: underline; }
-.blog-post :global(em) { color: var(--dark-text-muted); }
-.blog-post :global(strong) { color: var(--dark-accent); }
+.blog-post :global(ol) { margin: 0.75rem 0 1.25rem; padding-left: 1.75rem; color: var(--topo-ink); }
+.blog-post :global(li) { margin-bottom: 0.45rem; line-height: 1.65; }
+.blog-post :global(blockquote) {
+  margin: 1.5rem 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 2px solid var(--topo-contour);
+  color: var(--topo-ink-muted);
+  font-style: italic;
+}
+.blog-post :global(pre) {
+  background: var(--topo-paper-warm);
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  border: 1px solid var(--topo-ink);
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.blog-post :global(code) {
+  font-family: var(--topo-font-mono);
+  font-size: 0.88em;
+  color: var(--topo-accent);
+}
+.blog-post :global(pre code) {
+  color: var(--topo-ink);
+}
+.blog-post :global(img) {
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem 0;
+  border: 1px solid var(--topo-ink);
+}
+.blog-post :global(a) {
+  color: var(--topo-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.blog-post :global(a:hover),
+.blog-post :global(a:focus-visible) {
+  color: var(--topo-point);
+}
+.blog-post :global(em) { color: var(--topo-ink-muted); }
+.blog-post :global(strong) { color: var(--topo-ink); font-weight: 600; }
+.blog-post :global(hr) { border: none; border-top: 1px solid var(--topo-rule); margin: 2rem 0; }
 
-@media (max-width: 768px) {
-  .container { padding: 1.5rem; }
+.post-footer {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--topo-rule);
+}
+
+.back-link {
+  font-family: var(--topo-font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--topo-ink);
+  text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  color: var(--topo-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 </style>

@@ -18,25 +18,64 @@ const title = meta.title || recipe.slug;
 ---
 
 <BaseLayout title={`${title} - devines.org`} bodyClass="cookbook-body">
-  <div class="recipePage">
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+  />
+  <main class="recipePage">
     <div class="recipeContainer">
       <SectionHeader title={title} backHref="/cookbook" backLabel="Back to Cookbook" />
 
-      {(meta.preparationTime || meta.cookTime || meta.cookTemperature || meta.totalTime) && (
-        <div class="recipeContent">
-          <h2 class="recipeMetadataTitle">Recipe Details</h2>
-          {meta.preparationTime && <p><span class="recipeMetadataLabel">Preparation Time:</span> {meta.preparationTime}</p>}
-          {meta.cookTime && <p><span class="recipeMetadataLabel">Cook Time:</span> {meta.cookTime}</p>}
-          {meta.cookTemperature && <p><span class="recipeMetadataLabel">Cook Temperature:</span> {meta.cookTemperature}</p>}
-          {meta.totalTime && <p><span class="recipeMetadataLabel">Total Time:</span> {meta.totalTime}</p>}
-        </div>
+      {(meta.category || meta.preparationTime || meta.cookTime || meta.cookTemperature || meta.totalTime) && (
+        <section class="metaCard" aria-label="Recipe details">
+          <div class="metaGrid">
+            {meta.category && (
+              <div class="metaItem">
+                <span class="metaLabel">Category</span>
+                <span class="metaValue">{meta.category}</span>
+              </div>
+            )}
+            {meta.preparationTime && (
+              <div class="metaItem">
+                <span class="metaLabel">Prep Time</span>
+                <span class="metaValue">{meta.preparationTime}</span>
+              </div>
+            )}
+            {meta.cookTime && (
+              <div class="metaItem">
+                <span class="metaLabel">Cook Time</span>
+                <span class="metaValue">{meta.cookTime}</span>
+              </div>
+            )}
+            {meta.cookTemperature && (
+              <div class="metaItem">
+                <span class="metaLabel">Temperature</span>
+                <span class="metaValue">{meta.cookTemperature}</span>
+              </div>
+            )}
+            {meta.totalTime && (
+              <div class="metaItem">
+                <span class="metaLabel">Total Time</span>
+                <span class="metaValue">{meta.totalTime}</span>
+              </div>
+            )}
+          </div>
+        </section>
       )}
 
-      <div class="blog-post" id="recipe-content">
-        <Content />
+      <div class="checksBar" id="checks-bar" hidden>
+        <span class="checksStatus" id="checks-status"></span>
+        <button type="button" class="resetChecksBtn" id="reset-checks">Reset checks</button>
       </div>
+
+      <article class="blog-post" id="recipe-content">
+        <Content />
+      </article>
     </div>
-  </div>
+  </main>
 </BaseLayout>
 
 <script>
@@ -56,61 +95,168 @@ const title = meta.title || recipe.slug;
 }
 
 .recipeContainer {
-  font-family: "Playfair Display", sans-serif;
+  font-family: "Playfair Display", Georgia, serif;
   color: var(--caribbean-current);
-  background-color: var(--alice-blue);
-  padding: 20px;
-  border-radius: 8px;
-  max-width: 800px;
+  padding: clamp(1rem, 4vw, 2.25rem);
+  max-width: 780px;
   margin: 0 auto;
-  --section-title-color: var(--atomic-tangerine);
-  --section-bar-color: var(--tiffany-blue);
-  --section-back-color: var(--tiffany-blue);
+  box-sizing: border-box;
+  --section-title-color: #c25f3f;
+  --section-bar-color: var(--caribbean-current);
+  --section-back-color: var(--caribbean-current);
 }
 
-.recipeContent {
-  margin-bottom: 20px;
+.metaCard {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 109, 119, 0.16);
+  border-top: 3px solid var(--atomic-tangerine);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 6px rgba(0, 109, 119, 0.06);
 }
 
-.recipeMetadataTitle {
-  font-size: 1.5em;
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 0.85rem 1.25rem;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.metaLabel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(0, 109, 119, 0.72);
+}
+
+.metaValue {
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--caribbean-current);
-  margin-bottom: 10px;
 }
 
-.recipeMetadataLabel {
-  font-weight: bold;
-  color: var(--tiffany-blue);
+.checksBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.9rem;
+  margin-bottom: 1rem;
+  background-color: rgba(131, 197, 190, 0.25);
+  border: 1px solid rgba(0, 109, 119, 0.18);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.checksBar[hidden] {
+  display: none;
+}
+
+.checksStatus {
+  font-style: italic;
+}
+
+.resetChecksBtn {
+  background: #ffffff;
+  border: 1px solid rgba(0, 109, 119, 0.35);
+  color: var(--caribbean-current);
+  border-radius: 999px;
+  padding: 0.28rem 0.8rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resetChecksBtn:hover {
+  background: var(--pale-dogwood);
+  border-color: var(--atomic-tangerine);
+}
+
+.resetChecksBtn:focus-visible {
+  outline: 2px solid var(--caribbean-current);
+  outline-offset: 2px;
 }
 
 .blog-post {
-  font-family: "Playfair Display", sans-serif;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.04rem;
+  line-height: 1.65;
   color: var(--caribbean-current);
 }
 
 .blog-post :global(h2) {
   color: var(--caribbean-current);
-  margin: 1.5rem 0 0.5rem;
+  font-size: 1.45rem;
+  margin: 1.75rem 0 0.65rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(0, 109, 119, 0.18);
+}
+
+.blog-post :global(h3) {
+  color: #b55739;
+  font-size: 1.15rem;
+  margin: 1.25rem 0 0.45rem;
 }
 
 .blog-post :global(ul),
 .blog-post :global(ol) {
   padding-left: 1.5rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.blog-post :global(ul.contains-task-list) {
+  padding-left: 0.25rem;
 }
 
 .blog-post :global(li) {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.55rem;
   line-height: 1.6;
 }
 
-.blog-post :global(input[type="checkbox"]) {
-  margin-right: 0.5rem;
-  cursor: pointer;
+.blog-post :global(li.task-list-item) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 6px;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
-@media (max-width: 768px) {
-  .recipeContainer {
-    padding: 12px;
+.blog-post :global(li.task-list-item:hover) {
+  background-color: rgba(131, 197, 190, 0.16);
+}
+
+.blog-post :global(li.task-list-item:has(input[type="checkbox"]:checked)) {
+  text-decoration: line-through;
+  opacity: 0.58;
+}
+
+.blog-post :global(input[type="checkbox"]) {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.25rem 0 0;
+  flex: none;
+  cursor: pointer;
+  accent-color: var(--caribbean-current);
+}
+
+.blog-post :global(a) {
+  color: #b55739;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .metaCard {
+    padding: 0.85rem 1rem;
   }
 }
 </style>

@@ -5,8 +5,15 @@ import coffeeData from '../../data/coffee.yml';
 const ROAST_CLASSES: Record<string, string> = {
   Light: 'lightRoast',
   Medium: 'mediumRoast',
-  'Medium Dark': 'mediumRoast',
+  'Medium Dark': 'mediumDarkRoast',
   Dark: 'darkRoast',
+};
+
+const ROAST_RANK: Record<string, number> = {
+  Light: 1,
+  Medium: 2,
+  'Medium Dark': 3,
+  Dark: 4,
 };
 
 const PURPOSE_EMOJIS: Record<string, string> = {
@@ -15,53 +22,255 @@ const PURPOSE_EMOJIS: Record<string, string> = {
   FrenchPress: '🇫🇷',
   'Cold Brew': '🧊',
 };
+
+const purposes = ['All', ...new Set(coffeeData.map((c: any) => c.purpose).filter(Boolean))];
+const formatSize = (size: any) => {
+  if (size === null || size === undefined || size === '') return '';
+  if (typeof size === 'number') return `${size} oz`;
+  return String(size);
+};
 ---
 
 <BaseLayout title="Coffee - devines.org" bodyClass="coffee-body">
-  <div class="coffeePage">
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Oleo+Script:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap"
+  />
+  <main class="coffeePage">
     <div class="coffeeContainer">
-      <a href="/cookbook" class="backLink">← Back to Cookbook</a>
-      <h1 class="coffeeTitle">Coffee</h1>
-      <div class="coffeeHorizontalBar"></div>
-      {coffeeData.length > 0 ? (
-        <div class="tableWrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Brand</th>
-              <th>Roast</th>
-              <th>Purpose</th>
-              <th>Grind Notch</th>
-              <th>Grams</th>
-              <th>Thoughts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {coffeeData.map((coffee: any) => (
-              <tr>
-                <td>{coffee.name}</td>
-                <td>{coffee.brand}</td>
-                <td>
-                  <span class={`chip roastChip ${ROAST_CLASSES[coffee.roast] || ''}`}>{coffee.roast}</span>
-                </td>
-                <td>
-                  <span class="chip purposeChip" data-emoji={PURPOSE_EMOJIS[coffee.purpose] || ''}>{coffee.purpose}</span>
-                </td>
-                <td>{coffee.grind_notch}</td>
-                <td>{coffee.grams}</td>
-                <td>{coffee.thoughts}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <header class="coffeeHeader">
+        <a href="/cookbook" class="backLink">&larr; Back to Cookbook</a>
+        <div class="titleRow">
+          <h1 class="coffeeTitle">Coffee Log</h1>
+          <span class="entryCount" id="coffee-count" aria-live="polite">
+            {coffeeData.length} {coffeeData.length === 1 ? 'bean' : 'beans'}
+          </span>
         </div>
+        <div class="coffeeHorizontalBar"></div>
+      </header>
+
+      {coffeeData.length > 0 ? (
+        <>
+          <div class="toolbar">
+            <label class="sr-only" for="coffee-search">Search coffees</label>
+            <input
+              id="coffee-search"
+              type="search"
+              class="searchInput"
+              placeholder="Search name, brand, or notes..."
+              autocomplete="off"
+            />
+            <div class="filterChips" role="group" aria-label="Filter by brew purpose">
+              {purposes.map((purpose) => (
+                <button
+                  type="button"
+                  class={`filterChip ${purpose === 'All' ? 'selected' : ''}`}
+                  data-purpose={purpose}
+                  aria-pressed={purpose === 'All' ? 'true' : 'false'}
+                >
+                  {purpose !== 'All' && PURPOSE_EMOJIS[purpose] ? `${PURPOSE_EMOJIS[purpose]} ` : ''}
+                  {purpose}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="tableWrapper">
+            <table id="coffee-table">
+              <thead>
+                <tr>
+                  <th aria-sort="none"><button type="button" class="sortBtn" data-sort="name">Name <span class="sortIcon" aria-hidden="true"></span></button></th>
+                  <th aria-sort="none"><button type="button" class="sortBtn" data-sort="brand">Brand <span class="sortIcon" aria-hidden="true"></span></button></th>
+                  <th aria-sort="none"><button type="button" class="sortBtn" data-sort="roast">Roast <span class="sortIcon" aria-hidden="true"></span></button></th>
+                  <th aria-sort="none"><button type="button" class="sortBtn" data-sort="purpose">Purpose <span class="sortIcon" aria-hidden="true"></span></button></th>
+                  <th class="numCol" aria-sort="none"><button type="button" class="sortBtn" data-sort="grind">Grind <span class="sortIcon" aria-hidden="true"></span></button></th>
+                  <th class="numCol" aria-sort="none"><button type="button" class="sortBtn" data-sort="grams">Grams <span class="sortIcon" aria-hidden="true"></span></button></th>
+                  <th>Thoughts</th>
+                </tr>
+              </thead>
+              <tbody id="coffee-tbody">
+                {coffeeData.map((coffee: any) => {
+                  const sizeText = formatSize(coffee.size_oz);
+                  const searchText = [coffee.name, coffee.brand, coffee.roast, coffee.purpose, coffee.thoughts]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                  return (
+                    <tr
+                      data-purpose={coffee.purpose || ''}
+                      data-search={searchText}
+                      data-name={(coffee.name || '').toLowerCase()}
+                      data-brand={(coffee.brand || '').toLowerCase()}
+                      data-roast={String(ROAST_RANK[coffee.roast] || 99)}
+                      data-grind={coffee.grind_notch !== null && coffee.grind_notch !== undefined ? String(parseFloat(String(coffee.grind_notch))) : ''}
+                      data-grams={coffee.grams !== null && coffee.grams !== undefined ? String(parseFloat(String(coffee.grams))) : ''}
+                    >
+                      <td class="cellName" data-label="Name">
+                        <span class="beanName">{coffee.name}</span>
+                        {sizeText && <span class="beanSize">{sizeText}</span>}
+                      </td>
+                      <td data-label="Brand">{coffee.brand}</td>
+                      <td data-label="Roast">
+                        <span class={`chip roastChip ${ROAST_CLASSES[coffee.roast] || ''}`}>{coffee.roast}</span>
+                      </td>
+                      <td data-label="Purpose">
+                        <span class="chip purposeChip">
+                          {PURPOSE_EMOJIS[coffee.purpose] && (
+                            <span class="chipEmoji" aria-hidden="true">{PURPOSE_EMOJIS[coffee.purpose]}</span>
+                          )}
+                          <span>{coffee.purpose}</span>
+                        </span>
+                      </td>
+                      <td class="numCol" data-label="Grind Notch">
+                        {coffee.grind_notch !== null && coffee.grind_notch !== undefined ? (
+                          coffee.grind_notch
+                        ) : (
+                          <span class="emptyVal">&mdash;</span>
+                        )}
+                      </td>
+                      <td class="numCol" data-label="Grams">
+                        {coffee.grams !== null && coffee.grams !== undefined ? (
+                          coffee.grams
+                        ) : (
+                          <span class="emptyVal">&mdash;</span>
+                        )}
+                      </td>
+                      <td class="cellThoughts" data-label="Thoughts">
+                        {coffee.thoughts || <span class="emptyVal">&mdash;</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="emptyState" id="coffee-empty" hidden>
+            <p>No coffees match your current filter.</p>
+            <button type="button" class="clearBtn" id="coffee-clear">Clear filters</button>
+          </div>
+        </>
       ) : (
         <p>No coffee data found.</p>
       )}
     </div>
-  </div>
+  </main>
 </BaseLayout>
+
+<script>
+  const searchInput = document.getElementById('coffee-search') as HTMLInputElement | null;
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>('.filterChip');
+  const sortBtns = document.querySelectorAll<HTMLButtonElement>('.sortBtn');
+  const tbody = document.getElementById('coffee-tbody');
+  const countEl = document.getElementById('coffee-count');
+  const emptyEl = document.getElementById('coffee-empty');
+  const clearBtn = document.getElementById('coffee-clear');
+  const tableWrapper = document.querySelector<HTMLElement>('.tableWrapper');
+
+  const rows = tbody ? Array.from(tbody.querySelectorAll<HTMLTableRowElement>('tr')) : [];
+  let activePurpose = 'All';
+  let sortKey: string | null = null;
+  let sortDir: 'asc' | 'desc' = 'asc';
+
+  function updateView() {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    let visible = 0;
+
+    filterBtns.forEach((btn) => {
+      const isSelected = btn.dataset.purpose === activePurpose;
+      btn.classList.toggle('selected', isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    });
+
+    rows.forEach((row) => {
+      const matchesPurpose = activePurpose === 'All' || row.dataset.purpose === activePurpose;
+      const matchesSearch = !query || (row.dataset.search || '').includes(query);
+      const show = matchesPurpose && matchesSearch;
+      row.hidden = !show;
+      if (show) visible++;
+    });
+
+    if (countEl) {
+      countEl.textContent =
+        visible === rows.length
+          ? `${rows.length} ${rows.length === 1 ? 'bean' : 'beans'}`
+          : `Showing ${visible} of ${rows.length}`;
+    }
+
+    if (emptyEl) emptyEl.hidden = visible > 0;
+    if (tableWrapper) tableWrapper.hidden = visible === 0;
+  }
+
+  function applySort(key: string) {
+    if (!tbody) return;
+    if (sortKey === key) {
+      sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortKey = key;
+      sortDir = 'asc';
+    }
+
+    const numeric = key === 'roast' || key === 'grind' || key === 'grams';
+    const sorted = [...rows].sort((a, b) => {
+      const va = a.dataset[key] || '';
+      const vb = b.dataset[key] || '';
+
+      if (numeric) {
+        const na = va === '' ? Number.POSITIVE_INFINITY : Number(va);
+        const nb = vb === '' ? Number.POSITIVE_INFINITY : Number(vb);
+        if (na === nb) return 0;
+        if (na === Number.POSITIVE_INFINITY) return 1;
+        if (nb === Number.POSITIVE_INFINITY) return -1;
+        return sortDir === 'asc' ? na - nb : nb - na;
+      }
+
+      const cmp = va.localeCompare(vb);
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+
+    sorted.forEach((row) => tbody.appendChild(row));
+
+    sortBtns.forEach((btn) => {
+      const th = btn.closest('th');
+      const icon = btn.querySelector('.sortIcon');
+      if (btn.dataset.sort === sortKey) {
+        th?.setAttribute('aria-sort', sortDir === 'asc' ? 'ascending' : 'descending');
+        if (icon) icon.textContent = sortDir === 'asc' ? ' ↑' : ' ↓';
+      } else {
+        th?.setAttribute('aria-sort', 'none');
+        if (icon) icon.textContent = '';
+      }
+    });
+  }
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activePurpose = btn.dataset.purpose || 'All';
+      updateView();
+    });
+  });
+
+  searchInput?.addEventListener('input', updateView);
+
+  sortBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.sort;
+      if (key) applySort(key);
+    });
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    activePurpose = 'All';
+    if (searchInput) searchInput.value = '';
+    updateView();
+    searchInput?.focus();
+  });
+
+  updateView();
+</script>
 
 <style>
 :global(.coffee-body) {
@@ -70,123 +279,429 @@ const PURPOSE_EMOJIS: Record<string, string> = {
   padding: 0;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .coffeePage {
   background-color: var(--khaki);
   min-height: 100vh;
 }
 
 .coffeeContainer {
-  font-family: "Oleo Script", sans-serif;
+  font-family: "Source Sans 3", system-ui, -apple-system, sans-serif;
   color: var(--rose-ebony);
-  background-color: var(--khaki);
-  padding: 20px;
-  border-radius: 8px;
-  max-width: 800px;
+  padding: clamp(1rem, 4vw, 2.25rem);
+  max-width: 1040px;
   margin: 0 auto;
+  box-sizing: border-box;
 }
 
 .backLink {
   display: inline-block;
-  margin-bottom: 8px;
-  color: var(--umber);
+  margin-bottom: 0.45rem;
+  color: var(--rose-ebony);
   text-decoration: none;
-  font-size: 1em;
+  font-size: 0.95rem;
+  font-weight: 600;
+  opacity: 0.8;
+  transition: opacity 0.15s ease;
 }
 
 .backLink:hover,
 .backLink:focus-visible {
+  opacity: 1;
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--rose-ebony);
+  outline-offset: 2px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 
 .coffeeTitle {
-  font-family: "Oleo Script", sans-serif;
-  font-size: 2.5em;
-  margin-bottom: 10px;
-  color: var(--umber);
+  font-family: "Oleo Script", Georgia, serif;
+  font-size: clamp(2rem, 6vw, 3rem);
+  margin: 0;
+  color: var(--rose-ebony);
+  line-height: 1.1;
+}
+
+.entryCount {
+  font-size: 0.92rem;
+  font-style: italic;
+  color: rgba(89, 61, 59, 0.8);
 }
 
 .coffeeHorizontalBar {
-  border-bottom: 1px solid var(--beaver);
-  margin-bottom: 20px;
+  border-bottom: 2px solid var(--umber);
+  margin: 0.75rem 0 1.4rem;
+  opacity: 0.5;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.searchInput {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 0.55rem 0.9rem;
+  border: 1.5px solid rgba(89, 61, 59, 0.35);
+  border-radius: 999px;
+  background-color: rgba(255, 248, 240, 0.75);
+  color: var(--rose-ebony);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.searchInput::placeholder {
+  color: rgba(89, 61, 59, 0.58);
+}
+
+.searchInput:focus-visible {
+  outline: none;
+  border-color: var(--rose-ebony);
+  box-shadow: 0 0 0 3px rgba(111, 94, 83, 0.25);
+}
+
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.filterChip {
+  background-color: rgba(255, 248, 240, 0.48);
+  color: var(--rose-ebony);
+  border: 1.5px solid rgba(89, 61, 59, 0.28);
+  padding: 0.38rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.filterChip:hover {
+  background-color: rgba(255, 248, 240, 0.8);
+  border-color: var(--rose-ebony);
+}
+
+.filterChip:focus-visible {
+  outline: 2px solid var(--rose-ebony);
+  outline-offset: 2px;
+}
+
+.filterChip.selected {
+  background-color: var(--rose-ebony);
+  border-color: var(--rose-ebony);
+  color: #f5ebe0;
 }
 
 .tableWrapper {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  border: 1.5px solid rgba(89, 61, 59, 0.3);
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: rgba(255, 248, 240, 0.45);
 }
 
-@media (max-width: 600px) {
-  .coffeeTitle {
-    font-size: clamp(1.5rem, 7vw, 2.5em);
-  }
+.tableWrapper[hidden] {
+  display: none;
 }
 
 table {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0 8px;
-  margin-top: 20px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
 }
 
-th, td {
-  padding: 8px;
-  text-align: left;
-  border-bottom: none;
-  border-right: 1px solid var(--beaver);
-  box-sizing: border-box;
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-
-tr > *:last-child {
-  border-right: none;
+thead {
+  background-color: var(--rose-ebony);
+  color: #f5ebe0;
 }
 
 th {
-  background-color: var(--beaver-2);
+  padding: 0.7rem 0.85rem;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sortBtn {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sortBtn:hover,
+.sortBtn:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sortBtn:focus-visible {
+  outline: 2px solid #f5ebe0;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.sortIcon {
+  font-size: 0.78rem;
+  min-width: 1em;
+}
+
+tbody tr {
+  border-top: 1px solid rgba(89, 61, 59, 0.14);
+  transition: background-color 0.12s ease;
+}
+
+tbody tr:nth-child(even) {
+  background-color: rgba(255, 248, 240, 0.35);
+}
+
+tbody tr:hover {
+  background-color: rgba(255, 248, 240, 0.78);
+}
+
+tbody tr[hidden] {
+  display: none;
+}
+
+td {
+  padding: 0.75rem 0.85rem;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+.numCol {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cellName {
+  min-width: 150px;
+}
+
+.beanName {
+  display: block;
+  font-weight: 600;
   color: var(--rose-ebony);
+}
+
+.beanSize {
+  display: block;
+  font-size: 0.78rem;
+  color: rgba(89, 61, 59, 0.68);
+}
+
+.cellThoughts {
+  min-width: 180px;
+  color: rgba(89, 61, 59, 0.9);
+}
+
+.emptyVal {
+  opacity: 0.45;
 }
 
 .chip {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 0.8em;
-}
-
-.roastChip {
-  color: var(--rose-ebony);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 80px;
-  display: inline-block;
 }
 
 .lightRoast {
-  background-color: #C69F75;
+  background-color: #d7b287;
+  color: #3a2314;
 }
 
 .mediumRoast {
-  background-color: #8B4513;
-  color: var(--khaki);
+  background-color: #8b4e23;
+  color: #faf0e4;
+}
+
+.mediumDarkRoast {
+  background-color: #633414;
+  color: #faf0e4;
 }
 
 .darkRoast {
-  background-color: #46240A;
-  color: var(--khaki);
+  background-color: #3d1f0a;
+  color: #f5ebe0;
 }
 
 .purposeChip {
   background-color: var(--umber);
-  color: var(--khaki);
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
+  color: #f5ebe0;
 }
 
-.purposeChip::before {
-  content: attr(data-emoji);
-  margin-right: 3px;
+.chipEmoji {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 2.25rem 1rem;
+  border: 1.5px dashed rgba(89, 61, 59, 0.35);
+  border-radius: 10px;
+  color: var(--rose-ebony);
+}
+
+.emptyState p {
+  margin: 0 0 0.9rem;
+  font-style: italic;
+}
+
+.clearBtn {
+  background-color: var(--rose-ebony);
+  color: #f5ebe0;
+  border: none;
+  padding: 0.45rem 1.05rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clearBtn:focus-visible {
+  outline: 2px solid var(--rose-ebony);
+  outline-offset: 2px;
+}
+
+/* Responsive card layout on smaller screens */
+@media (max-width: 720px) {
+  .tableWrapper {
+    border: none;
+    background: transparent;
+    overflow: visible;
+  }
+
+  table,
+  thead,
+  tbody,
+  tr,
+  td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  tbody tr {
+    border: 1.5px solid rgba(89, 61, 59, 0.25);
+    border-radius: 10px;
+    background-color: rgba(255, 248, 240, 0.65);
+    padding: 0.75rem 0.95rem;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: rgba(255, 248, 240, 0.65);
+  }
+
+  td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid rgba(89, 61, 59, 0.1);
+    text-align: right;
+  }
+
+  td:last-child {
+    border-bottom: none;
+  }
+
+  td::before {
+    content: attr(data-label);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(89, 61, 59, 0.72);
+    text-align: left;
+    flex: none;
+  }
+
+  .numCol {
+    text-align: right;
+  }
+
+  .cellName {
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 0.1rem;
+    padding-top: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1.5px solid rgba(89, 61, 59, 0.18);
+    margin-bottom: 0.2rem;
+    min-width: 0;
+  }
+
+  .cellName::before {
+    display: none;
+  }
+
+  .beanName {
+    font-size: 1.1rem;
+  }
+
+  .cellThoughts {
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 0.15rem;
+  }
 }
 </style>

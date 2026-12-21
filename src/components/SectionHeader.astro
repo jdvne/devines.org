@@ -51,8 +51,16 @@ const { title, backHref, backLabel } = Astro.props;
     flex-shrink: 0;
   }
 
-  .section-back:hover {
+  .section-back:hover,
+  .section-back:focus-visible {
     text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .section-back:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 2px;
   }
 
   @media (max-width: 480px) {

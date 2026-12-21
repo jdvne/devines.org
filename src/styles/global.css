@@ -1,15 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Oleo+Script&display=swap');
-
 :root {
-  /* dark theme (home, thoughts) */
-  --dark-bg: #7a251e;
-  --dark-bg-deep: #3d1916;
-  --dark-bg-mid: #5c1a14;
-  --dark-text: #d7c9a7;
-  --dark-text-muted: rgba(215, 201, 167, 0.7);
-  --dark-text-faint: rgba(215, 201, 167, 0.5);
-  --dark-accent: #dfbd22;
+  /* topo theme (home, thoughts, fun, travel) */
+  --topo-paper: #f8f5ea;
+  --topo-paper-warm: #f2ede0;
+  --topo-surface: rgba(250, 246, 232, 0.94);
+  --topo-surface-solid: #faf6e8;
+  --topo-ink: #1d2b1f;
+  --topo-ink-muted: rgba(29, 43, 31, 0.72);
+  --topo-ink-faint: rgba(29, 43, 31, 0.52);
+  --topo-rule: rgba(29, 43, 31, 0.18);
+  --topo-accent: #7a251e;
+  --topo-accent-soft: rgba(122, 37, 30, 0.08);
+  --topo-point: #12508a;
+  --topo-contour: #966437;
+  --topo-contour-index: #80522a;
+  --topo-water: #a9d3e8;
+  --topo-woods: #cfe3b4;
+  --topo-font-serif: 'Newsreader', Georgia, serif;
+  --topo-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* cookbook color palette */
   --caribbean-current: #006d77ff;

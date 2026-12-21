@@ -14,16 +14,30 @@ const posts = allPosts
 ---
 
 <BaseLayout title="thoughts - devines.org" bodyClass="thoughts-body">
-  <div id="thoughts-main">
-    <div class="blogContainer">
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap"
+  />
+  <main id="thoughts-main">
+    <div class="sheet">
       <Breadcrumb items={[{ path: '/thoughts', label: 'thoughts' }]} />
+      <header class="page-head">
+        <div class="cap">
+          <span class="peak-marker" aria-hidden="true"></span>
+          <span>Field notes &middot; {posts.length} {posts.length === 1 ? 'entry' : 'entries'}</span>
+        </div>
+        <h1>thoughts</h1>
+      </header>
       <div class="postsList">
         {posts.map(post => (
           <article class="postSummary">
             {post.data.date && (
-              <div class="postMeta">
+              <time class="postMeta" datetime={new Date(post.data.date).toISOString().slice(0, 10)}>
                 {new Date(post.data.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-              </div>
+              </time>
             )}
             <h2>
               <a href={`/thoughts/${post.slug}`}>{post.data.title}</a>
@@ -35,75 +49,128 @@ const posts = allPosts
         ))}
       </div>
     </div>
-  </div>
+  </main>
 </BaseLayout>
 
 <style>
 :global(.thoughts-body) {
-  background: var(--dark-bg);
+  background-color: var(--topo-paper);
+  background-image:
+    linear-gradient(rgba(150, 100, 55, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(150, 100, 55, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
   margin: 0;
   padding: 0;
 }
 
 #thoughts-main {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
   min-height: 100vh;
-  background: var(--dark-bg);
-  font-family: 'Courier New', Courier, monospace;
-  color: var(--dark-text);
-  overflow-x: hidden;
+  padding: clamp(1rem, 4vw, 3rem);
+  box-sizing: border-box;
+  font-family: var(--topo-font-serif);
+  color: var(--topo-ink);
 }
 
-
-.blogContainer {
-  max-width: 800px;
+.sheet {
+  max-width: 760px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: var(--topo-surface-solid);
+  border: 2px solid var(--topo-ink);
+}
+
+.page-head {
+  border-bottom: 1px solid var(--topo-ink);
+  padding-bottom: 1rem;
+  margin-bottom: 2rem;
+}
+
+.cap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--topo-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--topo-ink-muted);
+}
+
+.peak-marker {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 9px solid var(--topo-accent);
+  flex: none;
+}
+
+.page-head h1 {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  color: var(--topo-ink);
 }
 
 .postsList {
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
-  margin-top: 2.5rem;
+  gap: 1.75rem;
 }
 
 .postSummary {
-  border-left: 2px solid var(--dark-bg-deep);
-  padding-left: 1rem;
-  transition: border-color 0.2s;
+  border-left: 2px solid var(--topo-contour);
+  padding: 0.25rem 0 0.25rem 1.15rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.postSummary:hover {
-  border-color: var(--dark-accent);
+.postSummary:hover,
+.postSummary:focus-within {
+  border-color: var(--topo-accent);
+  background: var(--topo-accent-soft);
 }
 
 .postMeta {
-  color: var(--dark-text-faint);
-  font-size: 0.8rem;
-  margin-bottom: 0.35rem;
+  display: block;
+  font-family: var(--topo-font-mono);
+  color: var(--topo-ink-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
 }
 
 .postSummary h2 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(1rem, 3.5vw, 1.25rem);
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.2rem, 3.5vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .postSummary h2 a {
-  color: var(--dark-text);
+  color: var(--topo-ink);
   text-decoration: none;
 }
 
-.postSummary h2 a:hover {
-  color: var(--dark-accent);
+.postSummary h2 a:hover,
+.postSummary h2 a:focus-visible {
+  color: var(--topo-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.postSummary h2 a:focus-visible {
+  outline: 2px solid var(--topo-accent);
+  outline-offset: 2px;
 }
 
 .postDesc {
-  color: var(--dark-text-muted);
-  font-size: 0.9rem;
+  color: var(--topo-ink-muted);
+  font-size: 1.05rem;
+  font-style: italic;
   margin: 0;
   line-height: 1.5;
 }

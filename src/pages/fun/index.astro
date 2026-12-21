@@ -9,76 +9,174 @@ const items = [
 ---
 
 <BaseLayout title="fun - devines.org" bodyClass="fun-body">
-  <div id="fun-main">
-    <div class="funContainer">
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap"
+  />
+  <main id="fun-main">
+    <div class="sheet">
       <Breadcrumb items={[{ path: '/fun', label: 'fun' }]} />
+      <header class="page-head">
+        <div class="cap">
+          <span class="point-marker" aria-hidden="true"></span>
+          <span>Side projects &middot; {items.length} items</span>
+        </div>
+        <h1>fun</h1>
+      </header>
       <div class="itemsList">
         {
           items.map((item) => (
-            <article class="itemSummary">
-              <h2>
-                <a href={item.href}>{item.title}</a>
-              </h2>
-              <p class="itemDesc">{item.description}</p>
-            </article>
+            <a href={item.href} class="itemCard">
+              <span class="itemMarker" aria-hidden="true"></span>
+              <span class="itemText">
+                <span class="itemTitle">{item.title}</span>
+                <span class="itemDesc">{item.description}</span>
+              </span>
+              <span class="itemArrow" aria-hidden="true">&rarr;</span>
+            </a>
           ))
         }
       </div>
     </div>
-  </div>
+  </main>
 </BaseLayout>
 
 <style>
   :global(.fun-body) {
-    background: var(--dark-bg);
+    background-color: var(--topo-paper);
+    background-image:
+      linear-gradient(rgba(150, 100, 55, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(150, 100, 55, 0.07) 1px, transparent 1px);
+    background-size: 48px 48px;
     margin: 0;
     padding: 0;
   }
 
   #fun-main {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
     min-height: 100vh;
-    background: var(--dark-bg);
-    font-family: 'Courier New', Courier, monospace;
-    color: var(--dark-text);
-    overflow-x: hidden;
+    padding: clamp(1rem, 4vw, 3rem);
+    box-sizing: border-box;
+    font-family: var(--topo-font-serif);
+    color: var(--topo-ink);
   }
 
-  .funContainer {
-    max-width: 720px;
+  .sheet {
+    max-width: 680px;
     margin: 0 auto;
-    padding: 2rem 1.5rem 4rem;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: var(--topo-surface-solid);
+    border: 2px solid var(--topo-ink);
+  }
+
+  .page-head {
+    border-bottom: 1px solid var(--topo-ink);
+    padding-bottom: 1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--topo-font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--topo-ink-muted);
+  }
+
+  .point-marker {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--topo-point);
+    flex: none;
+  }
+
+  .page-head h1 {
+    margin: 0.35rem 0 0;
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    color: var(--topo-ink);
   }
 
   .itemsList {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-    margin-top: 2rem;
+    gap: 0.9rem;
   }
 
-  .itemSummary h2 {
-    margin: 0 0 0.25rem;
+  .itemCard {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--topo-ink);
+    background: var(--topo-paper);
+    color: var(--topo-ink);
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .itemCard:hover,
+  .itemCard:focus-visible {
+    background: var(--topo-accent-soft);
+    border-color: var(--topo-accent);
+  }
+
+  .itemCard:focus-visible {
+    outline: 2px solid var(--topo-accent);
+    outline-offset: 2px;
+  }
+
+  .itemMarker {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--topo-point);
+    flex: none;
+  }
+
+  .itemText {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .itemTitle {
     font-size: 1.35rem;
+    font-weight: 600;
+    font-style: italic;
+    color: var(--topo-ink);
   }
 
-  .itemSummary a {
-    color: var(--dark-text);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .itemSummary a:hover,
-  .itemSummary a:focus-visible {
-    color: var(--dark-accent);
+  .itemCard:hover .itemTitle {
+    color: var(--topo-accent);
   }
 
   .itemDesc {
-    margin: 0;
-    color: var(--dark-text-muted);
-    font-size: 0.95rem;
+    color: var(--topo-ink-muted);
+    font-size: 0.98rem;
+  }
+
+  .itemArrow {
+    font-family: var(--topo-font-mono);
+    font-size: 1rem;
+    color: var(--topo-ink-muted);
+    flex: none;
+    transition: transform 0.15s ease, color 0.15s ease;
+  }
+
+  .itemCard:hover .itemArrow {
+    color: var(--topo-accent);
+    transform: translateX(3px);
   }
 </style>

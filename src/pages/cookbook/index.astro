@@ -14,63 +14,147 @@ const categories = [...categorySet];
 ---
 
 <BaseLayout title="The Devine Table - devines.org" bodyClass="cookbook-body">
-  <div class="recipePage">
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+  />
+  <main class="recipePage">
     <div class="recipeContainer">
       <SectionHeader title="The Devine Table" backHref="/" backLabel="Back to Home" />
 
-      <div class="recipeContent">
-        <div class="categoryChips">
-          {categories.map(category => (
-            <button
-              class="categoryChip"
-              data-category={category}
-            >
-              {category}
-            </button>
-          ))}
-          <a href="/cookbook/coffee" class="categoryChip coffeeLink">Coffee Log →</a>
+      <div class="toolbar">
+        <div class="searchRow">
+          <label class="sr-only" for="recipe-search">Search recipes</label>
+          <input
+            id="recipe-search"
+            type="search"
+            class="searchInput"
+            placeholder="Search recipes..."
+            autocomplete="off"
+          />
+          <a href="/cookbook/coffee" class="coffeeLink">Coffee Log &rarr;</a>
+        </div>
+
+        <div class="chipsRow">
+          <div class="categoryChips" role="group" aria-label="Filter recipes by category">
+            {categories.map(category => (
+              <button
+                type="button"
+                class="categoryChip"
+                data-category={category}
+                aria-pressed={category === 'All' ? 'true' : 'false'}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+          <p class="recipeCount" id="recipe-count" aria-live="polite">
+            {recipes.length} {recipes.length === 1 ? 'recipe' : 'recipes'}
+          </p>
         </div>
       </div>
 
       <div class="recipeGrid" id="recipe-grid">
-        {recipes.map(recipe => (
-          <a
-            href={`/cookbook/${recipe.slug}`}
-            class="recipeGridItem"
-            data-category={recipe.data.category || 'Uncategorized'}
-          >
-            {recipe.data.title}
-          </a>
-        ))}
+        {recipes.map(recipe => {
+          const cat = recipe.data.category || 'Uncategorized';
+          return (
+            <a
+              href={`/cookbook/${recipe.slug}`}
+              class="recipeGridItem"
+              data-category={cat}
+              data-title={(recipe.data.title || '').toLowerCase()}
+            >
+              <span class="recipeCardTitle">{recipe.data.title}</span>
+              <span class="recipeCardMeta">{cat}</span>
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="emptyState" id="empty-state" hidden>
+        <p>No recipes match your current filter.</p>
+        <button type="button" class="clearBtn" id="clear-filters">Clear filters</button>
       </div>
     </div>
-  </div>
+  </main>
 </BaseLayout>
 
 <script>
-  const chips = document.querySelectorAll<HTMLButtonElement>('.categoryChip');
+  const chips = document.querySelectorAll<HTMLButtonElement>('button.categoryChip');
   const items = document.querySelectorAll<HTMLElement>('.recipeGridItem');
+  const searchInput = document.getElementById('recipe-search') as HTMLInputElement | null;
+  const countEl = document.getElementById('recipe-count');
+  const emptyEl = document.getElementById('empty-state');
+  const clearBtn = document.getElementById('clear-filters');
 
-  let selected = 'All';
+  const params = new URLSearchParams(window.location.search);
+  const validCategories = new Set(Array.from(chips, (c) => c.dataset.category || 'All'));
+  const initialCategory = params.get('category');
+  let selected = initialCategory && validCategories.has(initialCategory) ? initialCategory : 'All';
 
-  function updateFilter() {
-    chips.forEach(chip => {
-      chip.classList.toggle('selected', chip.dataset.category === selected);
+  function updateFilter(syncUrl = false) {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    let visibleCount = 0;
+
+    chips.forEach((chip) => {
+      const isSelected = chip.dataset.category === selected;
+      chip.classList.toggle('selected', isSelected);
+      chip.setAttribute('aria-pressed', String(isSelected));
     });
-    items.forEach(item => {
-      const show = selected === 'All' || item.dataset.category === selected;
+
+    items.forEach((item) => {
+      const cat = item.dataset.category || '';
+      const title = item.dataset.title || '';
+      const matchesCat = selected === 'All' || cat === selected;
+      const matchesQuery = !query || title.includes(query) || cat.toLowerCase().includes(query);
+      const show = matchesCat && matchesQuery;
       item.hidden = !show;
+      if (show) visibleCount++;
     });
+
+    if (countEl) {
+      const total = items.length;
+      countEl.textContent =
+        visibleCount === total
+          ? `${total} ${total === 1 ? 'recipe' : 'recipes'}`
+          : `Showing ${visibleCount} of ${total}`;
+    }
+
+    if (emptyEl) {
+      emptyEl.hidden = visibleCount > 0;
+    }
+
+    if (syncUrl) {
+      const nextUrl = new URL(window.location.href);
+      if (selected === 'All') {
+        nextUrl.searchParams.delete('category');
+      } else {
+        nextUrl.searchParams.set('category', selected);
+      }
+      window.history.replaceState({}, '', nextUrl);
+    }
   }
 
-  chips.forEach(chip => {
+  chips.forEach((chip) => {
     chip.addEventListener('click', () => {
       selected = chip.dataset.category || 'All';
-      updateFilter();
+      updateFilter(true);
     });
   });
 
-  updateFilter();
+  searchInput?.addEventListener('input', () => updateFilter(false));
+
+  clearBtn?.addEventListener('click', () => {
+    selected = 'All';
+    if (searchInput) searchInput.value = '';
+    updateFilter(true);
+    searchInput?.focus();
+  });
+
+  updateFilter(false);
 </script>
 
 <style>
@@ -80,91 +164,242 @@ const categories = [...categorySet];
   padding: 0;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .recipePage {
   background-color: var(--alice-blue);
   min-height: 100vh;
 }
 
 .recipeContainer {
-  font-family: "Playfair Display", sans-serif;
+  font-family: "Playfair Display", Georgia, serif;
   color: var(--caribbean-current);
-  background-color: var(--alice-blue);
-  padding: 20px;
-  border-radius: 8px;
-  max-width: 800px;
+  padding: clamp(1rem, 4vw, 2.25rem);
+  max-width: 960px;
   margin: 0 auto;
-  --section-title-color: var(--atomic-tangerine);
-  --section-bar-color: var(--tiffany-blue);
-  --section-back-color: var(--tiffany-blue);
+  box-sizing: border-box;
+  --section-title-color: #c25f3f;
+  --section-bar-color: var(--caribbean-current);
+  --section-back-color: var(--caribbean-current);
 }
 
-.recipeContent {
-  margin-bottom: 20px;
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+}
+
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.searchInput {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 0.6rem 0.95rem;
+  border: 1.5px solid rgba(0, 109, 119, 0.35);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: var(--caribbean-current);
+  font-family: inherit;
+  font-size: 0.98rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.searchInput::placeholder {
+  color: rgba(0, 109, 119, 0.58);
+}
+
+.searchInput:focus-visible {
+  outline: none;
+  border-color: var(--caribbean-current);
+  box-shadow: 0 0 0 3px rgba(131, 197, 190, 0.45);
+}
+
+.chipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .categoryChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 0.5rem;
 }
 
 .categoryChip {
-  background-color: var(--tiffany-blue);
-  color: var(--alice-blue);
-  border: none;
-  padding: 8px 16px;
-  border-radius: 16px;
+  background-color: rgba(131, 197, 190, 0.38);
+  color: var(--caribbean-current);
+  border: 1.5px solid rgba(0, 109, 119, 0.25);
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
   cursor: pointer;
-  font-size: 1em;
+  font-size: 0.92rem;
+  font-weight: 600;
   font-family: inherit;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.categoryChip:hover {
+  background-color: rgba(131, 197, 190, 0.62);
+  border-color: var(--caribbean-current);
+}
+
+.categoryChip:focus-visible {
+  outline: 2px solid var(--caribbean-current);
+  outline-offset: 2px;
+}
+
+.categoryChip.selected {
+  background-color: var(--caribbean-current);
+  border-color: var(--caribbean-current);
+  color: var(--alice-blue);
 }
 
 .coffeeLink {
-  background-color: var(--atomic-tangerine);
+  background-color: var(--pale-dogwood);
+  color: var(--caribbean-current);
+  border: 1.5px solid rgba(226, 149, 120, 0.75);
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
   text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
-  margin-left: auto;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .coffeeLink:hover,
 .coffeeLink:focus-visible {
-  opacity: 0.9;
-}
-
-.categoryChip:hover {
-  text-decoration: underline;
-}
-
-.categoryChip.selected {
   background-color: var(--atomic-tangerine);
-  color: var(--caribbean-current);
+  border-color: #c25f3f;
+  color: #16373b;
+}
+
+.coffeeLink:focus-visible {
+  outline: 2px solid var(--caribbean-current);
+  outline-offset: 2px;
+}
+
+.recipeCount {
+  margin: 0;
+  font-size: 0.88rem;
+  font-style: italic;
+  color: rgba(0, 109, 119, 0.82);
+  white-space: nowrap;
 }
 
 .recipeGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 1rem;
 }
 
 .recipeGridItem {
-  background-color: var(--alice-blue);
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background-color: #ffffff;
+  padding: 1.15rem 1.1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 109, 119, 0.16);
+  box-shadow: 0 2px 6px rgba(0, 109, 119, 0.06);
   text-align: center;
-  font-size: 1em;
   text-decoration: none;
   color: inherit;
-  transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  gap: 0.35rem;
+  min-height: 88px;
+  box-sizing: border-box;
+}
+
+.recipeGridItem[hidden] {
+  display: none;
 }
 
 .recipeGridItem:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  border-color: var(--atomic-tangerine);
+  box-shadow: 0 6px 14px rgba(0, 109, 119, 0.12);
+  transform: translateY(-2px);
+}
+
+.recipeGridItem:focus-visible {
+  outline: 2px solid var(--caribbean-current);
+  outline-offset: 2px;
+}
+
+.recipeCardTitle {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--caribbean-current);
+}
+
+.recipeCardMeta {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: rgba(0, 109, 119, 0.72);
+}
+
+.emptyState {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  border: 1.5px dashed rgba(0, 109, 119, 0.3);
+  border-radius: 10px;
+  color: var(--caribbean-current);
+}
+
+.emptyState p {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  font-style: italic;
+}
+
+.clearBtn {
+  background-color: var(--caribbean-current);
+  color: var(--alice-blue);
+  border: none;
+  padding: 0.5rem 1.15rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clearBtn:hover {
+  opacity: 0.92;
+}
+
+.clearBtn:focus-visible {
+  outline: 2px solid var(--caribbean-current);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .coffeeLink {
+    width: 100%;
+    justify-content: center;
+  }
 }
 </style>
