@@ -3,6 +3,5 @@
 - add rest of passport stamps, hikes, and places to travel page
 
 ## Code quality
-- extract `cookbook/index.astro` category filter script to `src/scripts/cookbook-filter.js`
 - check `wedding.astro` for inline JS (collapsible sections) and extract if present
 - migrate `travel.yml`, `trails.yml`, `coffee.yml` from raw YAML imports to Astro Content Collections with schema validation

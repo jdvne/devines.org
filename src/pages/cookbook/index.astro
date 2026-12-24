@@ -2,6 +2,13 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
+import {
+  formatTime,
+  ingredientText,
+  variantSlug,
+  vegetarianLabel,
+  vegetarianVariant,
+} from '../../lib/recipe.mjs';
 
 const allRecipes = await getCollection('cookbook');
 const recipes = allRecipes
@@ -32,7 +39,7 @@ const categories = [...categorySet];
             id="recipe-search"
             type="search"
             class="searchInput"
-            placeholder="Search recipes..."
+            placeholder="Recipe or ingredient"
             autocomplete="off"
           />
           <a href="/cookbook/coffee" class="coffeeLink">Coffee Log &rarr;</a>
@@ -50,6 +57,14 @@ const categories = [...categorySet];
                 {category}
               </button>
             ))}
+            <button
+              type="button"
+              class="categoryChip vegetarianChip"
+              id="vegetarian-filter"
+              aria-pressed="false"
+            >
+              Vegetarian
+            </button>
           </div>
           <p class="recipeCount" id="recipe-count" aria-live="polite">
             {recipes.length} {recipes.length === 1 ? 'recipe' : 'recipes'}
@@ -60,15 +75,21 @@ const categories = [...categorySet];
       <div class="recipeGrid" id="recipe-grid">
         {recipes.map(recipe => {
           const cat = recipe.data.category || 'Uncategorized';
+          const time = formatTime(recipe.data.totalTime);
+          const vegetarian = vegetarianLabel(recipe.data);
+          const variant = vegetarianVariant(recipe.data);
           return (
             <a
               href={`/cookbook/${recipe.slug}`}
               class="recipeGridItem"
               data-category={cat}
-              data-title={(recipe.data.title || '').toLowerCase()}
+              data-search={`${recipe.data.title} ${cat} ${ingredientText(recipe.body)}`.toLowerCase()}
+              data-vegetarian={vegetarian}
+              data-variant={variant && variantSlug(variant.name)}
             >
               <span class="recipeCardTitle">{recipe.data.title}</span>
-              <span class="recipeCardMeta">{cat}</span>
+              <span class="recipeCardMeta">{[cat, time].filter(Boolean).join(' · ')}</span>
+              {vegetarian && <span class="recipeCardTag">{vegetarian}</span>}
             </a>
           );
         })}
@@ -83,78 +104,7 @@ const categories = [...categorySet];
 </BaseLayout>
 
 <script>
-  const chips = document.querySelectorAll<HTMLButtonElement>('button.categoryChip');
-  const items = document.querySelectorAll<HTMLElement>('.recipeGridItem');
-  const searchInput = document.getElementById('recipe-search') as HTMLInputElement | null;
-  const countEl = document.getElementById('recipe-count');
-  const emptyEl = document.getElementById('empty-state');
-  const clearBtn = document.getElementById('clear-filters');
-
-  const params = new URLSearchParams(window.location.search);
-  const validCategories = new Set(Array.from(chips, (c) => c.dataset.category || 'All'));
-  const initialCategory = params.get('category');
-  let selected = initialCategory && validCategories.has(initialCategory) ? initialCategory : 'All';
-
-  function updateFilter(syncUrl = false) {
-    const query = (searchInput?.value || '').trim().toLowerCase();
-    let visibleCount = 0;
-
-    chips.forEach((chip) => {
-      const isSelected = chip.dataset.category === selected;
-      chip.classList.toggle('selected', isSelected);
-      chip.setAttribute('aria-pressed', String(isSelected));
-    });
-
-    items.forEach((item) => {
-      const cat = item.dataset.category || '';
-      const title = item.dataset.title || '';
-      const matchesCat = selected === 'All' || cat === selected;
-      const matchesQuery = !query || title.includes(query) || cat.toLowerCase().includes(query);
-      const show = matchesCat && matchesQuery;
-      item.hidden = !show;
-      if (show) visibleCount++;
-    });
-
-    if (countEl) {
-      const total = items.length;
-      countEl.textContent =
-        visibleCount === total
-          ? `${total} ${total === 1 ? 'recipe' : 'recipes'}`
-          : `Showing ${visibleCount} of ${total}`;
-    }
-
-    if (emptyEl) {
-      emptyEl.hidden = visibleCount > 0;
-    }
-
-    if (syncUrl) {
-      const nextUrl = new URL(window.location.href);
-      if (selected === 'All') {
-        nextUrl.searchParams.delete('category');
-      } else {
-        nextUrl.searchParams.set('category', selected);
-      }
-      window.history.replaceState({}, '', nextUrl);
-    }
-  }
-
-  chips.forEach((chip) => {
-    chip.addEventListener('click', () => {
-      selected = chip.dataset.category || 'All';
-      updateFilter(true);
-    });
-  });
-
-  searchInput?.addEventListener('input', () => updateFilter(false));
-
-  clearBtn?.addEventListener('click', () => {
-    selected = 'All';
-    if (searchInput) searchInput.value = '';
-    updateFilter(true);
-    searchInput?.focus();
-  });
-
-  updateFilter(false);
+  import '../../scripts/cookbook-filter.js';
 </script>
 
 <style>
@@ -208,7 +158,7 @@ const categories = [...categorySet];
 }
 
 .searchInput {
-  flex: 1 1 220px;
+  flex: 1 1 180px;
   min-width: 0;
   padding: 0.6rem 0.95rem;
   border: 1.5px solid rgba(0, 109, 119, 0.35);
@@ -273,6 +223,15 @@ const categories = [...categorySet];
   color: var(--alice-blue);
 }
 
+.vegetarianChip {
+  background-color: transparent;
+  border-style: dashed;
+}
+
+.vegetarianChip.selected {
+  border-style: solid;
+}
+
 .coffeeLink {
   background-color: var(--pale-dogwood);
   color: var(--caribbean-current);
@@ -320,16 +279,12 @@ const categories = [...categorySet];
   border-radius: 10px;
   border: 1px solid rgba(0, 109, 119, 0.16);
   box-shadow: 0 2px 6px rgba(0, 109, 119, 0.06);
-  text-align: center;
   text-decoration: none;
   color: inherit;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 88px;
+  gap: 0.3rem;
   box-sizing: border-box;
 }
 
@@ -359,6 +314,16 @@ const categories = [...categorySet];
   font-size: 0.78rem;
   font-style: italic;
   color: rgba(0, 109, 119, 0.72);
+}
+
+.recipeCardTag {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background-color: rgba(131, 197, 190, 0.38);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .emptyState {
@@ -397,9 +362,12 @@ const categories = [...categorySet];
 }
 
 @media (max-width: 520px) {
-  .coffeeLink {
-    width: 100%;
-    justify-content: center;
+  .recipeGrid {
+    gap: 0.65rem;
+  }
+
+  .recipeGridItem {
+    padding: 0.85rem 1rem;
   }
 }
 </style>
