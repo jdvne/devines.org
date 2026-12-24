@@ -13,6 +13,19 @@ vegetarian: false
 vegan: false
 lowCarb: false
 highFat: false
+variants:
+  - name: Vegetarian
+    vegetarian: true
+    note: Leaves out the sausage.
+    changes:
+      - line: "1 lb ground Italian sausage"
+      - line: "Brown sausage in a large skillet"
+      - line: "Either remove sausage"
+        to: "In a large skillet over medium-high heat, brown the chopped onion in a little oil to your preference."
+      - line: "Optionally, combine sausage"
+        to: "Optionally, combine onion and sauce in the pan and let simmer briefly to meld the flavors. If skipping, you’ll layer them separately."
+      - line: "Sauce (and sausage/onion"
+        to: "Sauce (and onion if not pre-mixed)"
 ---
 
 ## Ingredients

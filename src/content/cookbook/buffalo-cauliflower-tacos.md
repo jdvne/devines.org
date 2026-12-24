@@ -13,6 +13,12 @@ vegetarian: true
 vegan: false
 lowCarb: false
 highFat: false
+variants:
+  - name: Vegetarian
+    vegetarian: true
+    note: Leaves out the bacon.
+    changes:
+      - line: "1 package of bacon"
 ---
 
 ## Ingredients

@@ -5,6 +5,7 @@ cookTime: None
 cookTemperature: N/A
 totalTime: 20 Minutes
 category: Sides
+vegetarian: true
 ---
 
 ## Ingredients

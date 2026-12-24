@@ -5,6 +5,7 @@ cookTime: 15 minutes
 cookTemperature: 350 degrees
 totalTime: 45 Minutes
 category: Sides
+vegetarian: true
 ---
 
 ## Ingredients

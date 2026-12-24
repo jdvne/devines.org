@@ -13,6 +13,15 @@ vegetarian: false
 vegan: false
 lowCarb: false
 highFat: false
+variants:
+  - name: Vegetarian
+    vegetarian: true
+    note: Leaves out the beef; the beans carry it.
+    changes:
+      - line: "2 lbs ground beef"
+      - line: "In a large skillet, brown"
+      - line: "Roughly chop onion"
+        to: "Roughly chop onion and cook it in a large skillet with a little oil, garlic, and spices."
 ---
 
 ## Ingredients

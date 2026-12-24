@@ -1,30 +1,27 @@
 // Persists recipe checkbox state to localStorage so progress survives page reloads.
 const STORAGE_KEY = `recipe-checks-${window.location.pathname}`;
 
-function getCheckboxes() {
-  return document.querySelectorAll('#recipe-content input[type="checkbox"]');
-}
+const boxes = [...document.querySelectorAll('#recipe-content input[type="checkbox"]')];
+const lineOf = (box) => box.closest('li');
+const textOf = (box) => lineOf(box).textContent.replace(/\s+/g, ' ').trim();
 
 function updateStatus() {
   const bar = document.getElementById('checks-bar');
   const status = document.getElementById('checks-status');
-  const boxes = getCheckboxes();
-  if (!bar || !status || boxes.length === 0) return;
+  if (!bar || !status) return;
 
-  const checkedCount = Array.from(boxes).filter((cb) => cb.checked).length;
-  if (checkedCount === 0) {
-    bar.hidden = true;
-    return;
-  }
-
-  bar.hidden = false;
-  status.textContent = `${checkedCount} of ${boxes.length} checked`;
+  // Lines that belong to another variant are hidden and don't count.
+  const shown = boxes.filter((box) => !lineOf(box).hidden);
+  const checkedCount = shown.filter((box) => box.checked).length;
+  bar.hidden = checkedCount === 0;
+  status.textContent = `${checkedCount} of ${shown.length} ticked`;
 }
 
+// Saved by ingredient, so that editing a recipe doesn't move ticks to other lines.
 function saveChecks() {
   const checks = {};
-  getCheckboxes().forEach((cb, i) => {
-    checks[i] = cb.checked;
+  boxes.forEach((box) => {
+    if (box.checked) checks[textOf(box)] = true;
   });
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(checks));
@@ -33,40 +30,35 @@ function saveChecks() {
 }
 
 function loadChecks() {
+  let checks = {};
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return;
-    const checks = JSON.parse(saved);
-    getCheckboxes().forEach((cb, i) => {
-      cb.checked = checks[i] ?? false;
-    });
+    checks = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
   } catch {}
-}
-
-function init() {
-  const boxes = getCheckboxes();
-  boxes.forEach((cb) => {
-    cb.removeAttribute('disabled');
-    cb.addEventListener('change', saveChecks);
+  boxes.forEach((box) => {
+    box.checked = checks[textOf(box)] ?? false;
   });
+}
 
-  const resetBtn = document.getElementById('reset-checks');
-  resetBtn?.addEventListener('click', () => {
-    boxes.forEach((cb) => {
-      cb.checked = false;
-    });
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {}
-    updateStatus();
+boxes.forEach((box) => {
+  box.disabled = false;
+  box.setAttribute('aria-label', textOf(box));
+  box.addEventListener('change', saveChecks);
+  // The whole line is the target: easier to hit with messy hands.
+  lineOf(box).addEventListener('click', (event) => {
+    if (event.target === box || event.target.closest('a')) return;
+    if (window.getSelection()?.toString()) return;
+    box.click();
   });
+});
 
-  loadChecks();
-  updateStatus();
-}
+document.getElementById('reset-checks')?.addEventListener('click', () => {
+  boxes.forEach((box) => {
+    box.checked = false;
+  });
+  saveChecks();
+});
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init, { once: true });
-} else {
-  init();
-}
+document.addEventListener('recipe:variant', updateStatus);
+
+loadChecks();
+updateStatus();

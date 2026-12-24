@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
+import { formatTemperature, formatTime, variantSlug } from '../../lib/recipe.mjs';
 
 export async function getStaticPaths() {
   const recipes = await getCollection('cookbook');
@@ -15,6 +16,17 @@ const { recipe } = Astro.props;
 const { Content } = await recipe.render();
 const meta = recipe.data;
 const title = meta.title || recipe.slug;
+const details = [
+  ['Category', meta.category],
+  ['Prep time', formatTime(meta.preparationTime)],
+  ['Cook time', formatTime(meta.cookTime)],
+  ['Temperature', formatTemperature(meta.cookTemperature)],
+  ['Total time', formatTime(meta.totalTime)],
+].filter(([, value]) => value);
+const variants = (meta.variants ?? []).map((variant) => ({
+  ...variant,
+  slug: variantSlug(variant.name),
+}));
 ---
 
 <BaseLayout title={`${title} - devines.org`} bodyClass="cookbook-body">
@@ -29,46 +41,55 @@ const title = meta.title || recipe.slug;
     <div class="recipeContainer">
       <SectionHeader title={title} backHref="/cookbook" backLabel="Back to Cookbook" />
 
-      {(meta.category || meta.preparationTime || meta.cookTime || meta.cookTemperature || meta.totalTime) && (
-        <section class="metaCard" aria-label="Recipe details">
-          <div class="metaGrid">
-            {meta.category && (
-              <div class="metaItem">
-                <span class="metaLabel">Category</span>
-                <span class="metaValue">{meta.category}</span>
-              </div>
-            )}
-            {meta.preparationTime && (
-              <div class="metaItem">
-                <span class="metaLabel">Prep Time</span>
-                <span class="metaValue">{meta.preparationTime}</span>
-              </div>
-            )}
-            {meta.cookTime && (
-              <div class="metaItem">
-                <span class="metaLabel">Cook Time</span>
-                <span class="metaValue">{meta.cookTime}</span>
-              </div>
-            )}
-            {meta.cookTemperature && (
-              <div class="metaItem">
-                <span class="metaLabel">Temperature</span>
-                <span class="metaValue">{meta.cookTemperature}</span>
-              </div>
-            )}
-            {meta.totalTime && (
-              <div class="metaItem">
-                <span class="metaLabel">Total Time</span>
-                <span class="metaValue">{meta.totalTime}</span>
-              </div>
-            )}
-          </div>
-        </section>
+      {details.length > 0 && (
+        <dl class="metaCard" aria-label="Recipe details">
+          {details.map(([label, value]) => (
+            <div class="metaItem">
+              <dt class="metaLabel">{label}</dt>
+              <dd class="metaValue">{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
+
+      <section class="kitchenBar" aria-label="Kitchen tools">
+        {variants.length > 0 && (
+          <fieldset class="variantPicker" id="variant-picker" hidden>
+            <legend class="sr-only">Version of the recipe</legend>
+            <div class="variantOptions">
+              <label class="variantOption">
+                <input type="radio" name="variant" value="" checked />
+                <span>As written</span>
+              </label>
+              {variants.map((variant) => (
+                <label class="variantOption">
+                  <input type="radio" name="variant" value={variant.slug} data-name={variant.name} />
+                  <span>{variant.name}</span>
+                </label>
+              ))}
+            </div>
+            {variants.map((variant) => variant.note && (
+              <p class="variantNote" data-variant-note={variant.slug} hidden>{variant.note}</p>
+            ))}
+          </fieldset>
+        )}
+        <div class="kitchenTools">
+          <button type="button" class="toolBtn" id="keep-awake" aria-pressed="false" hidden>
+            <span class="toolDot" aria-hidden="true"></span>
+            <span data-label>Keep screen on</span>
+          </button>
+          <div class="shoppingList" id="shopping-list" role="group" aria-label="Shopping list" hidden>
+            <span class="toolLabel" aria-hidden="true">Shopping list</span>
+            <button type="button" class="toolBtn" id="share-list">Share</button>
+            <button type="button" class="toolBtn" id="copy-list">Copy</button>
+          </div>
+        </div>
+        <p class="kitchenStatus" id="kitchen-status" role="status"></p>
+      </section>
 
       <div class="checksBar" id="checks-bar" hidden>
         <span class="checksStatus" id="checks-status"></span>
-        <button type="button" class="resetChecksBtn" id="reset-checks">Reset checks</button>
+        <button type="button" class="toolBtn" id="reset-checks">Clear ticks</button>
       </div>
 
       <article class="blog-post" id="recipe-content">
@@ -80,6 +101,9 @@ const title = meta.title || recipe.slug;
 
 <script>
   import '../../scripts/recipe-checks.js';
+  import '../../scripts/recipe-variants.js';
+  import '../../scripts/recipe-shopping-list.js';
+  import '../../scripts/recipe-wake-lock.js';
 </script>
 
 <style>
@@ -112,11 +136,8 @@ const title = meta.title || recipe.slug;
   border-top: 3px solid var(--atomic-tangerine);
   border-radius: 10px;
   padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
+  margin: 0 0 1rem;
   box-shadow: 0 2px 6px rgba(0, 109, 119, 0.06);
-}
-
-.metaGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
   gap: 0.85rem 1.25rem;
@@ -137,9 +158,158 @@ const title = meta.title || recipe.slug;
 }
 
 .metaValue {
+  margin: 0;
   font-size: 1rem;
   font-weight: 600;
   color: var(--caribbean-current);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.kitchenBar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.variantPicker {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.variantOptions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  background-color: rgba(131, 197, 190, 0.38);
+  border-radius: 1.4rem;
+}
+
+.variantOption {
+  position: relative;
+  cursor: pointer;
+}
+
+.variantOption input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.variantOption span {
+  display: block;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.variantOption input:checked + span {
+  background-color: var(--caribbean-current);
+  color: var(--alice-blue);
+}
+
+.variantOption input:focus-visible + span {
+  outline: 2px solid var(--caribbean-current);
+  outline-offset: 2px;
+}
+
+.variantNote {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.kitchenTools,
+.shoppingList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kitchenTools {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.toolLabel {
+  font-size: 0.92rem;
+  font-style: italic;
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1.5px solid rgba(0, 109, 119, 0.35);
+  color: var(--caribbean-current);
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toolBtn:hover {
+  border-color: var(--caribbean-current);
+}
+
+.toolBtn:focus-visible {
+  outline: 2px solid var(--caribbean-current);
+  outline-offset: 2px;
+}
+
+.toolBtn[aria-pressed="true"] {
+  background: var(--pale-dogwood);
+  border-color: var(--atomic-tangerine);
+}
+
+.toolDot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.toolBtn[aria-pressed="true"] .toolDot {
+  background-color: #c25f3f;
+  border-color: #c25f3f;
+}
+
+.kitchenStatus {
+  margin: 0;
+  font-size: 0.92rem;
+  font-style: italic;
+}
+
+.kitchenStatus:empty,
+.kitchenBar [hidden] {
+  display: none;
 }
 
 .checksBar {
@@ -161,28 +331,6 @@ const title = meta.title || recipe.slug;
 
 .checksStatus {
   font-style: italic;
-}
-
-.resetChecksBtn {
-  background: #ffffff;
-  border: 1px solid rgba(0, 109, 119, 0.35);
-  color: var(--caribbean-current);
-  border-radius: 999px;
-  padding: 0.28rem 0.8rem;
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.resetChecksBtn:hover {
-  background: var(--pale-dogwood);
-  border-color: var(--atomic-tangerine);
-}
-
-.resetChecksBtn:focus-visible {
-  outline: 2px solid var(--caribbean-current);
-  outline-offset: 2px;
 }
 
 .blog-post {
@@ -221,17 +369,44 @@ const title = meta.title || recipe.slug;
   line-height: 1.6;
 }
 
+.blog-post :global(li[hidden]) {
+  display: none;
+}
+
+/* A line this variant changed */
+.blog-post :global(li[data-variant]) {
+  position: relative;
+}
+
+.blog-post :global(li[data-variant]::before) {
+  content: "";
+  position: absolute;
+  left: -1.85rem;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  width: 3px;
+  border-radius: 2px;
+  background-color: var(--atomic-tangerine);
+}
+
+.blog-post :global(li.task-list-item[data-variant]::before) {
+  left: -0.3rem;
+}
+
 .blog-post :global(li.task-list-item) {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  padding: 0.2rem 0.3rem;
+  position: relative;
+  list-style: none;
+  margin-bottom: 0.2rem;
+  padding: 0.35rem 0.3rem 0.35rem 2.2rem;
   border-radius: 6px;
+  cursor: pointer;
   transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
-.blog-post :global(li.task-list-item:hover) {
-  background-color: rgba(131, 197, 190, 0.16);
+@media (hover: hover) {
+  .blog-post :global(li.task-list-item:hover) {
+    background-color: rgba(131, 197, 190, 0.16);
+  }
 }
 
 .blog-post :global(li.task-list-item:has(input[type="checkbox"]:checked)) {
@@ -240,10 +415,12 @@ const title = meta.title || recipe.slug;
 }
 
 .blog-post :global(input[type="checkbox"]) {
+  position: absolute;
+  left: 0.3rem;
+  top: 0.62rem;
   width: 1.1rem;
   height: 1.1rem;
-  margin: 0.25rem 0 0;
-  flex: none;
+  margin: 0;
   cursor: pointer;
   accent-color: var(--caribbean-current);
 }

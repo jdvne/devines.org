@@ -27,7 +27,9 @@ Personal site built with [Astro](https://astro.build). Deploys automatically to 
    ---
    ```
 
-   Available categories: `Entree`, `Dessert`, `Side`, `Snack`, `Breakfast`, `Drink`
+   Use an existing category where one fits: `Main Course`, `Sides`, `Dessert`. A new name adds a new filter to the cookbook.
+
+   Add `vegetarian: true` if the recipe has no meat or fish, so the Vegetarian filter finds it.
 
 5. Below the `---`, write the recipe using this format:
    ```
@@ -46,7 +48,26 @@ Personal site built with [Astro](https://astro.build). Deploys automatically to 
 
    The `- [ ]` checkboxes are optional but nice — they become interactive checkboxes on the site that remember your progress.
 
+   They also make up the shopping list that the recipe page can share or copy.
+
 6. Click **Commit changes** and the recipe will be live on the site within a few minutes.
+
+### Offering a variant
+
+A recipe can offer another way to make it, such as a vegetarian one. List what changes in the details at the top, and the page gets a switch:
+
+```yaml
+variants:
+  - name: Vegetarian
+    vegetarian: true                  # lets the Vegetarian filter find it
+    note: Leaves out the bacon bits.  # optional, shown under the switch
+    changes:
+      - line: "1/2 cup bacon bits"    # no "to": left out
+      - line: "In a large bowl, combine broccoli"
+        to: "In a large bowl, combine broccoli, red onion, cranberries, and sunflower seeds."
+```
+
+`line` is the start of an ingredient or step, written as it is in the recipe (without the `- [ ]` or number). It has to match exactly one line, or the build stops and says which one is wrong. The shopping list follows the version chosen.
 
 ---
 

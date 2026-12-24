@@ -27,6 +27,18 @@ const cookbook = defineCollection({
     vegan: z.boolean().optional(),
     lowCarb: z.boolean().optional(),
     highFat: z.boolean().optional(),
+    // Other ways to make the recipe; applied by src/lib/remark-recipe-variants.mjs.
+    variants: z
+      .array(
+        z.object({
+          name: z.string(),
+          vegetarian: z.boolean().default(false),
+          note: z.string().optional(),
+          // `line` is the start of an ingredient or step; without `to` it is left out.
+          changes: z.array(z.object({ line: z.string(), to: z.string().optional() })),
+        })
+      )
+      .optional(),
   }),
 });
 

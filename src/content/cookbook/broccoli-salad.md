@@ -1,6 +1,6 @@
 ---
 title: Broccoli Salad
-category: Side Dish
+category: Sides
 preparationTime: 20 minutes
 cookTime: 1 hour
 totalTime: 1 hour 20 minutes
@@ -12,6 +12,14 @@ vegetarian: false
 vegan: false
 lowCarb: false
 highFat: true
+variants:
+  - name: Vegetarian
+    vegetarian: true
+    note: Leaves out the bacon bits.
+    changes:
+      - line: "1/2 cup bacon bits"
+      - line: "In a large bowl, combine broccoli"
+        to: "In a large bowl, combine broccoli, red onion, cranberries, and sunflower seeds."
 ---
 
 ## Ingredients
